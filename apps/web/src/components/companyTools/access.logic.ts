@@ -264,6 +264,24 @@ export interface AccessModel {
   readonly directReferences: ReadonlyArray<Relation>;
   /** Column and value that deactivate a user, when the table has one. */
   readonly deactivate: { readonly column: string; readonly value: string } | null;
+  /** What the user gets through what they hold, like a role's permissions. */
+  readonly inherited: ReadonlyArray<InheritedAccess>;
+}
+
+/**
+ * A second hop: the user holds `via.target` (a role) and `grant` (role_permissions) gives that
+ * role more access (permissions).
+ */
+export interface InheritedAccess {
+  /** Where the held id lives: an access table's row, or the users table itself. */
+  readonly source:
+    | { readonly kind: "access"; readonly access: AccessTable }
+    | { readonly kind: "direct" };
+  readonly via: Relation;
+  readonly grant: DatabaseTable;
+  /** `grant.grantColumn` points at `via.target.via.targetColumn`. */
+  readonly grantColumn: string;
+  readonly references: ReadonlyArray<Relation>;
 }
 
 const findTable = (tables: ReadonlyArray<DatabaseTable>, schema: string, name: string) =>
@@ -350,6 +368,11 @@ export const detectAccessModel = (tables: ReadonlyArray<DatabaseTable>): AccessM
     });
   }
 
+  const directReferences = (usersTable.foreignKeys ?? []).flatMap((key) => {
+    const relation = relationTo(tables, key);
+    return relation !== null && isAccessName(relation.target.name) ? [relation] : [];
+  });
+
   const referenced = accessTables.map((access) => access.userKeyColumn);
   const keyColumn =
     referenced.find((name) => names.includes(name)) ??
@@ -357,6 +380,30 @@ export const detectAccessModel = (tables: ReadonlyArray<DatabaseTable>): AccessM
 
   const statusColumns = names.filter(isStatusColumn);
   const deactivateColumn = statusColumns.find((name) => deactivation(usersTable, name) !== null);
+
+  const holders: Array<{ source: InheritedAccess["source"]; via: Relation }> = [
+    ...accessTables.flatMap((access) =>
+      access.references.map((via) => ({ source: { kind: "access" as const, access }, via })),
+    ),
+    ...directReferences.map((via) => ({ source: { kind: "direct" as const }, via })),
+  ];
+  const usedTables = new Set([usersTable, ...accessTables.map((access) => access.table)]);
+  const inherited: Array<InheritedAccess> = [];
+  for (const { source, via } of holders) {
+    for (const grant of tables) {
+      if (usedTables.has(grant) || grant === via.target) continue;
+      const toHeld = pointsAt(grant, via.target).find((key) => key.refColumn === via.targetColumn);
+      if (toHeld === undefined) continue;
+      const references = (grant.foreignKeys ?? [])
+        .filter((key) => key !== toHeld)
+        .flatMap((key) => {
+          const relation = relationTo(tables, key);
+          return relation !== null && relation.target !== usersTable ? [relation] : [];
+        });
+      if (references.length === 0) continue;
+      inherited.push({ source, via, grant, grantColumn: toHeld.column, references });
+    }
+  }
 
   return {
     users: usersTable,
@@ -366,10 +413,8 @@ export const detectAccessModel = (tables: ReadonlyArray<DatabaseTable>): AccessM
     ),
     statusColumns,
     accessTables,
-    directReferences: (usersTable.foreignKeys ?? []).flatMap((key) => {
-      const relation = relationTo(tables, key);
-      return relation !== null && isAccessName(relation.target.name) ? [relation] : [];
-    }),
+    directReferences,
+    inherited,
     deactivate:
       deactivateColumn === undefined
         ? null
@@ -432,6 +477,50 @@ export const accessRowsSql = (access: AccessTable, userKeyValue: string) => {
     )
     .join("");
   return `SELECT ${["a.*", ...labels].join(", ")} FROM ${qualifiedName(access.table)} a${joinSql} WHERE a.${quoteIdentifier(access.userColumn)} = ${sqlLiteral(userKeyValue)} LIMIT ${RELATED_ROWS_LIMIT}`;
+};
+
+/** Rows of `inherited.grant` for everything the user holds through `inherited.via`. */
+export const inheritedRowsSql = (
+  model: AccessModel,
+  inherited: InheritedAccess,
+  user: ReadonlyMap<string, string | null>,
+) => {
+  const { source, via } = inherited;
+  let held: string;
+  if (source.kind === "access") {
+    const value = user.get(source.access.userKeyColumn);
+    if (value === undefined || value === null) return null;
+    held = `SELECT h.${quoteIdentifier(via.column)} FROM ${qualifiedName(source.access.table)} h WHERE h.${quoteIdentifier(source.access.userColumn)} = ${sqlLiteral(value)}`;
+  } else {
+    const value = user.get(model.keyColumn);
+    if (value === undefined || value === null) return null;
+    held = `SELECT h.${quoteIdentifier(via.column)} FROM ${qualifiedName(model.users)} h WHERE h.${quoteIdentifier(model.keyColumn)} = ${sqlLiteral(value)}`;
+  }
+  const joins = inherited.references.map((relation, index) => ({
+    alias: `r${index + 1}`,
+    relation,
+  }));
+  const labels = joins.flatMap(({ alias, relation }) =>
+    relation.labelColumn === null
+      ? []
+      : [
+          `${alias}.${quoteIdentifier(relation.labelColumn)} AS ${quoteIdentifier(`${relation.target.name}.${relation.labelColumn}`)}`,
+        ],
+  );
+  const viaLabel =
+    via.labelColumn === null
+      ? []
+      : [
+          `v.${quoteIdentifier(via.labelColumn)} AS ${quoteIdentifier(`${via.target.name}.${via.labelColumn}`)}`,
+        ];
+  const joinSql = [
+    ` LEFT JOIN ${qualifiedName(via.target)} v ON v.${quoteIdentifier(via.targetColumn)} = g.${quoteIdentifier(inherited.grantColumn)}`,
+    ...joins.map(
+      ({ alias, relation }) =>
+        ` LEFT JOIN ${qualifiedName(relation.target)} ${alias} ON ${alias}.${quoteIdentifier(relation.targetColumn)} = g.${quoteIdentifier(relation.column)}`,
+    ),
+  ].join("");
+  return `SELECT ${[...viaLabel, ...labels, "g.*"].join(", ")} FROM ${qualifiedName(inherited.grant)} g${joinSql} WHERE g.${quoteIdentifier(inherited.grantColumn)} IN (${held}) LIMIT ${RELATED_ROWS_LIMIT}`;
 };
 
 export const directRowsSql = (relation: Relation, value: string) =>

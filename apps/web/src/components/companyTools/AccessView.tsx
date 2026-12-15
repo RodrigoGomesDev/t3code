@@ -27,6 +27,7 @@ import {
   deactivateSql,
   detectAccessModel,
   directRowsSql,
+  inheritedRowsSql,
   resultRecords,
   revokeSql,
   searchUsersSql,
@@ -346,6 +347,18 @@ const userSections = (model: AccessModel, user: RowRecord): ReadonlyArray<Sectio
         key: `direct:${relation.column}`,
         title: `${model.users.name}.${relation.column} → ${tableKey(relation.target)}`,
         sql: directRowsSql(relation, value),
+        template: null,
+      },
+    ];
+  }),
+  ...model.inherited.flatMap((inherited) => {
+    const sql = inheritedRowsSql(model, inherited, user);
+    if (sql === null) return [];
+    return [
+      {
+        key: `inherited:${tableKey(inherited.grant)}:${inherited.via.column}`,
+        title: `${tableKey(inherited.via.target)} → ${tableKey(inherited.grant)}`,
+        sql,
         template: null,
       },
     ];

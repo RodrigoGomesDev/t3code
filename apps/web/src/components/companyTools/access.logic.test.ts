@@ -6,6 +6,7 @@ import {
   deactivateSql,
   detectAccessModel,
   directRowsSql,
+  inheritedRowsSql,
   likePattern,
   nameTokens,
   resultRecords,
@@ -233,5 +234,39 @@ describe("statusTone", () => {
     expect(statusTone("deleted_at", null)).toBe("good");
     expect(statusTone("deleted_at", "2026-01-01T00:00:00.000Z")).toBe("bad");
     expect(statusTone("last_login_at", "2026-01-01")).toBe("neutral");
+  });
+});
+
+describe("inherited access", () => {
+  const permissions = table("permissions", [
+    ["id", "integer"],
+    ["code", "text"],
+  ]);
+  const rolePermissions = table(
+    "role_permissions",
+    [
+      ["role_id", "integer"],
+      ["permission_id", "integer"],
+    ],
+    [
+      ["role_id", "roles", "id"],
+      ["permission_id", "permissions", "id"],
+    ],
+  );
+
+  it("follows a role to the permissions it grants", () => {
+    const model = detectAccessModel([users, roles, userRoles, permissions, rolePermissions]);
+    expect(model?.inherited.map((item) => [item.via.target.name, item.grant.name])).toEqual([
+      ["roles", "role_permissions"],
+    ]);
+    const inherited = model?.inherited[0];
+    if (model == null || inherited === undefined) throw new Error("fixture");
+    expect(inheritedRowsSql(model, inherited, new Map([["id", "7"]]))).toBe(
+      `SELECT v."name" AS "roles.name", r1."code" AS "permissions.code", g.* FROM "public"."role_permissions" g LEFT JOIN "public"."roles" v ON v."id" = g."role_id" LEFT JOIN "public"."permissions" r1 ON r1."id" = g."permission_id" WHERE g."role_id" IN (SELECT h."role_id" FROM "public"."user_roles" h WHERE h."user_id" = '7') LIMIT 100`,
+    );
+  });
+
+  it("finds nothing when the held table grants nothing further", () => {
+    expect(detectAccessModel([users, roles, userRoles])?.inherited).toEqual([]);
   });
 });
