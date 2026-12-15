@@ -66,6 +66,7 @@ import {
   ArrowLeftIcon,
   BotIcon,
   SendIcon,
+  DatabaseIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
@@ -1844,6 +1845,16 @@ function OpenCommandPaletteDialog(props: {
       icon: <SendIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(threadRef, "http");
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:open-database",
+      searchTerms: ["database", "sql", "postgres", "query", "tables", "db", "panel"],
+      title: gt`Open database`,
+      icon: <DatabaseIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(threadRef, "database");
       },
     });
   }

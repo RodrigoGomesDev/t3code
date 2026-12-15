@@ -2862,6 +2862,7 @@ export default function ChatView(props: ChatViewProps) {
     addPullRequestsSurfaceStable,
     addSubagentsSurfaceStable,
     addHttpClientSurfaceStable,
+    addDatabaseSurfaceStable,
     closePreviewPanelStable,
     copyRightPanelFilePathStable,
     createBrowserSurface,
@@ -4804,6 +4805,11 @@ export default function ChatView(props: ChatViewProps) {
           onAddHttpClient={
             isServerThread && activeProject !== null && canOperateTerminal
               ? addHttpClientSurfaceStable
+              : undefined
+          }
+          onAddDatabase={
+            isServerThread && activeProject !== null && canOperateTerminal
+              ? addDatabaseSurfaceStable
               : undefined
           }
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}

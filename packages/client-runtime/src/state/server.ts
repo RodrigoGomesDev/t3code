@@ -2669,6 +2669,26 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:http-client:send",
       tag: WS_METHODS.httpClientSend,
     }),
+    databaseGetConnections: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:database:get-connections",
+      tag: WS_METHODS.databaseGetConnections,
+    }),
+    databaseSaveConnections: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:database:save-connections",
+      tag: WS_METHODS.databaseSaveConnections,
+      concurrency: {
+        mode: "latest",
+        key: ({ environmentId, input }) => `${environmentId}:${input.projectId}`,
+      },
+    }),
+    databaseQuery: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:database:query",
+      tag: WS_METHODS.databaseQuery,
+    }),
+    databaseSchema: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:database:schema",
+      tag: WS_METHODS.databaseSchema,
+    }),
     httpClientGetCollection: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:http-client:get-collection",
       tag: WS_METHODS.httpClientGetCollection,

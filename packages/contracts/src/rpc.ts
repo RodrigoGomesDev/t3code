@@ -438,6 +438,16 @@ import {
   HttpClientStorageError,
 } from "./httpClient.ts";
 import {
+  DatabaseConnectionList,
+  DatabaseGetConnectionsInput,
+  DatabaseQueryInput,
+  DatabaseQueryResult,
+  DatabaseSaveConnectionsInput,
+  DatabaseSchemaInput,
+  DatabaseSchemaResult,
+  DatabaseStorageError,
+} from "./database.ts";
+import {
   HostResourcesSnapshot,
   ResourceTelemetryHistory,
   ResourceTelemetryHistoryInput,
@@ -688,6 +698,10 @@ export const WS_METHODS = {
   httpClientSend: "httpClient.send",
   httpClientGetCollection: "httpClient.getCollection",
   httpClientSaveCollection: "httpClient.saveCollection",
+  databaseGetConnections: "database.getConnections",
+  databaseSaveConnections: "database.saveConnections",
+  databaseQuery: "database.query",
+  databaseSchema: "database.schema",
   serverListTextGeneratorModels: "server.listTextGeneratorModels",
   serverPrepareTriage: "server.prepareTriage",
   serverSignalProcess: "server.signalProcess",
@@ -1330,6 +1344,30 @@ const WsHttpClientSaveCollectionRpc = Rpc.make(WS_METHODS.httpClientSaveCollecti
   payload: HttpClientSaveCollectionInput,
   success: Schema.Void,
   error: Schema.Union([HttpClientStorageError, EnvironmentAuthorizationError]),
+});
+
+const WsDatabaseGetConnectionsRpc = Rpc.make(WS_METHODS.databaseGetConnections, {
+  payload: DatabaseGetConnectionsInput,
+  success: DatabaseConnectionList,
+  error: Schema.Union([DatabaseStorageError, EnvironmentAuthorizationError]),
+});
+
+const WsDatabaseSaveConnectionsRpc = Rpc.make(WS_METHODS.databaseSaveConnections, {
+  payload: DatabaseSaveConnectionsInput,
+  success: Schema.Void,
+  error: Schema.Union([DatabaseStorageError, EnvironmentAuthorizationError]),
+});
+
+const WsDatabaseQueryRpc = Rpc.make(WS_METHODS.databaseQuery, {
+  payload: DatabaseQueryInput,
+  success: DatabaseQueryResult,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsDatabaseSchemaRpc = Rpc.make(WS_METHODS.databaseSchema, {
+  payload: DatabaseSchemaInput,
+  success: DatabaseSchemaResult,
+  error: EnvironmentAuthorizationError,
 });
 
 const WsServerListTextGeneratorModelsRpc = Rpc.make(WS_METHODS.serverListTextGeneratorModels, {
@@ -2822,6 +2860,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsHttpClientSendRpc,
   WsHttpClientGetCollectionRpc,
   WsHttpClientSaveCollectionRpc,
+  WsDatabaseGetConnectionsRpc,
+  WsDatabaseSaveConnectionsRpc,
+  WsDatabaseQueryRpc,
+  WsDatabaseSchemaRpc,
   WsServerListTextGeneratorModelsRpc,
   WsServerPrepareTriageRpc,
   WsServerGetUsageSummaryRpc,

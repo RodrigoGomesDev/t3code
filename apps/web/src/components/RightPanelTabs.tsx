@@ -44,6 +44,7 @@ import {
   Bot,
   CircleDotIcon,
   SendIcon,
+  DatabaseIcon,
   Smartphone,
   ChevronDown,
   ChevronLeft,
@@ -185,6 +186,8 @@ export interface RightPanelTabsProps {
   onAddSubagents?: (() => void) | undefined;
   /** Absent where the HTTP client is not offered. */
   onAddHttpClient?: (() => void) | undefined;
+  /** Absent where the database panel is not offered. */
+  onAddDatabase?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -227,6 +230,7 @@ const SURFACE_DISABLED_REASONS = {
   device: msg("Devices are only available from a thread."),
   subagents: msg("This thread has no subagents yet."),
   http: msg("The HTTP client is only available when a project is open."),
+  database: msg("Databases are only available when a project is open."),
   sideChat: msg("Side chats start after the first message."),
 } as const;
 
@@ -255,6 +259,7 @@ const SURFACE_UNAVAILABLE_HINTS = {
   device: msg("Available from a thread."),
   subagents: msg("No subagents in this thread yet."),
   http: msg("Available when a project is open."),
+  database: msg("Available when a project is open."),
   sideChat: msg("Available after the first message."),
 } as const;
 
@@ -383,6 +388,8 @@ function RightPanelEmptyState(props: {
   onAddSubagents?: (() => void) | undefined;
   /** Absent where the HTTP client is not offered. */
   onAddHttpClient?: (() => void) | undefined;
+  /** Absent where the database panel is not offered. */
+  onAddDatabase?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -483,6 +490,19 @@ function RightPanelEmptyState(props: {
             available: true,
             disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.http),
             onClick: props.onAddHttpClient,
+          },
+        ]
+      : []),
+    ...(props.onAddDatabase
+      ? [
+          {
+            label: msg("Database"),
+            description: msg("Browse tables and run SQL against this project's databases."),
+            icon: DatabaseIcon,
+            shortcut: "Q",
+            available: true,
+            disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.database),
+            onClick: props.onAddDatabase,
           },
         ]
       : []),
@@ -700,6 +720,8 @@ function surfaceTitle(
       return resolve(msg("Subagents"));
     case "http":
       return resolve(msg("HTTP"));
+    case "database":
+      return resolve(msg("Database"));
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
@@ -804,6 +826,8 @@ function SurfaceIcon({
       return <PullRequestGlyph.link className="size-3 shrink-0" />;
     case "http":
       return <SendIcon className="size-3 shrink-0" />;
+    case "database":
+      return <DatabaseIcon className="size-3 shrink-0" />;
     case "subagents":
       return (
         <>
@@ -1450,6 +1474,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           },
         ]
       : []),
+    ...(props.onAddDatabase
+      ? [
+          {
+            label: msg("Database"),
+            icon: DatabaseIcon,
+            shortcut: "Q",
+            available: true,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.database),
+            onClick: props.onAddDatabase,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -2009,6 +2045,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddDevice={props.onAddDevice}
             onAddSubagents={props.onAddSubagents}
             onAddHttpClient={props.onAddHttpClient}
+            onAddDatabase={props.onAddDatabase}
             onAddSideChat={props.onAddSideChat}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}

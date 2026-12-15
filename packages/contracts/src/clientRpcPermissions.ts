@@ -33,6 +33,11 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.httpClientSend]: AuthTerminalOperateScope,
   [WS_METHODS.httpClientGetCollection]: AuthTerminalOperateScope,
   [WS_METHODS.httpClientSaveCollection]: AuthTerminalOperateScope,
+  // Connection URLs carry database credentials, and queries reach the server's network.
+  [WS_METHODS.databaseGetConnections]: AuthTerminalOperateScope,
+  [WS_METHODS.databaseSaveConnections]: AuthTerminalOperateScope,
+  [WS_METHODS.databaseQuery]: AuthTerminalOperateScope,
+  [WS_METHODS.databaseSchema]: AuthTerminalOperateScope,
   [WS_METHODS.serverRunStorageCleanup]: AuthSettingsWriteScope,
   // Restarts the server, as an update does.
   [WS_METHODS.serverReclaimDatabaseSpace]: AuthEnvironmentMaintainScope,

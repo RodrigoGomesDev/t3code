@@ -44,6 +44,7 @@ const PreviewPanel = lazy(() =>
 );
 const DiffPanel = lazy(() => import("../DiffPanel"));
 const HttpClientPanel = lazy(() => import("../httpClient/HttpClientPanel"));
+const DatabasePanel = lazy(() => import("../database/DatabasePanel"));
 const DevicePanel = lazy(() =>
   import("../device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
 );
@@ -266,6 +267,12 @@ export function RightPanelSurfaceContent(props: {
       );
     case "subagents":
       return <ThreadSubagentsPanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />;
+    case "database":
+      return (
+        <Suspense fallback={null}>
+          <DatabasePanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />
+        </Suspense>
+      );
     case "http":
       return (
         <Suspense fallback={null}>

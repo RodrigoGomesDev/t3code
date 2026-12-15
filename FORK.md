@@ -6,7 +6,7 @@ Fork de [pingdotgg/t3code](https://github.com/pingdotgg/t3code) com recursos pr�
 ## O que este fork adiciona
 
 - **Aba HTTP**: cliente estilo Insomnia no painel direito. Requisições saem pelo servidor; as salvas ficam por projeto.
-- **Conector de banco**: aba de banco no painel direito (em andamento).
+- **Aba Banco**: conexões Postgres por projeto, lista de tabelas, editor SQL e grade de resultados. Somente leitura por padrão (cada conexão pode liberar escrita).
 - **Identidade própria**: roda ao lado do T3 Code oficial sem compartilhar nada.
   - App: `T3 Code (Fork)`, bundle `com.rodrigogomesdev.t3code.fork`
   - Dados: `~/.t3-fork` (oficial usa `~/.t3`); perfil Electron `t3code-fork`; item do Chaves "T3 Code Fork"
