@@ -85,15 +85,26 @@ install() {
     clean
     nohup bash -c '
       while ps -axo command= | grep -F "$1/Contents/MacOS/" | grep -vq -F "grep"; do sleep 2; done
-      rm -rf "$1" && mv "$2" "$1" && xattr -dr com.apple.quarantine "$1" 2>/dev/null
-      rm -rf "$(dirname "$2")"
-      osascript -e "display notification \"Versão nova instalada. Abra o app de novo.\" with title \"RG Code\"" >/dev/null 2>&1
+      # Rename the old app aside instead of deleting it in place: a delete that leaves the
+      # folder behind would make mv nest the new app inside it (Kov.app/Kov.app).
+      old="$1.old-$$"
+      mv "$1" "$old" || exit 1
+      if mv "$2" "$1" && [ -f "$1/Contents/Info.plist" ]; then
+        xattr -dr com.apple.quarantine "$1" 2>/dev/null
+        rm -rf "$old" "$(dirname "$2")"
+        msg="Versão nova instalada. Abra o app de novo."
+      else
+        rm -rf "$1"; mv "$old" "$1"
+        msg="A troca de versão falhou; a versão anterior foi mantida."
+      fi
+      osascript -e "display notification \"$msg\" with title \"Kov\"" >/dev/null 2>&1
     ' _ "${APP_PATH}" "${pending}" >/dev/null 2>&1 &
     echo "${APP_NAME} está aberto: a versão nova foi preparada e entra quando você fechar o app (Cmd+Q)."
     return 0
   fi
-  rm -rf "${APP_PATH}"
+  if [ -e "${APP_PATH}" ]; then mv "${APP_PATH}" "${APP_PATH}.old-$$"; fi
   ditto "${built}" "${APP_PATH}"
+  rm -rf "${APP_PATH}.old-$$"
   xattr -dr com.apple.quarantine "${APP_PATH}" 2>/dev/null || true
   clean
   echo "Instalado em ${APP_PATH}. Seus dados em ${RG_HOME} foram mantidos."
