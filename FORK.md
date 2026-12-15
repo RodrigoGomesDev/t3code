@@ -1,4 +1,4 @@
-# Fork pessoal do T3 Code
+# RG Code — fork pessoal do T3 Code
 
 Fork de [pingdotgg/t3code](https://github.com/pingdotgg/t3code) com recursos próprios.
 `origin` = este fork (conta pessoal), `upstream` = T3 Code oficial.
@@ -7,9 +7,10 @@ Fork de [pingdotgg/t3code](https://github.com/pingdotgg/t3code) com recursos pr�
 
 - **Aba HTTP**: cliente estilo Insomnia no painel direito. Requisições saem pelo servidor; as salvas ficam por projeto.
 - **Aba Banco**: conexões Postgres por projeto, lista de tabelas, editor SQL e grade de resultados. Somente leitura por padrão (cada conexão pode liberar escrita).
-- **Identidade própria**: roda ao lado do T3 Code oficial sem compartilhar nada.
-  - App: `T3 Code (Fork)`, bundle `com.rodrigogomesdev.t3code.fork`
-  - Dados: `~/.t3-fork` (oficial usa `~/.t3`); perfil Electron `t3code-fork`; item do Chaves "T3 Code Fork"
+- **Identidade própria (RG Code)**: nome, ícone RG (Montserrat ExtraBold, OFL) e logotipo próprios;
+  roda ao lado do T3 Code oficial sem compartilhar nada.
+  - App: `RG Code`, bundle `com.rodrigogomesdev.rgcode`
+  - Dados: `~/.rgcode` (oficial usa `~/.t3`); perfil Electron `rgcode`; item do Chaves "RG Code"
   - Sem atualização automática (o build não grava feed de update).
 
 ## Atualizar com o oficial
