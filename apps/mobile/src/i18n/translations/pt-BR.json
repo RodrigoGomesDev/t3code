@@ -14269,5 +14269,86 @@
         "stopped": "Parou de pesquisar ferramentas do T3"
       }
     ]
-  ]
+  ],
+  "dedcd2b91e74eedf": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Leu o workspace do projeto",
+        "other": ["Leu o workspace do projeto ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "d1f1451b0f0ad2e4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tentou ler o workspace do projeto",
+        "other": ["Tentou ler o workspace do projeto ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "d2247df006bcb4e0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Leu ", ["count"], " esquema de banco"],
+        "other": ["Leu ", ["count"], " esquemas de banco"]
+      }
+    ]
+  ],
+  "76e24eae4298e33b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou ler ", ["count"], " esquema de banco"],
+        "other": ["Tentou ler ", ["count"], " esquemas de banco"]
+      }
+    ]
+  ],
+  "3d5b87b8b957d82e": [
+    [
+      "count",
+      "plural",
+      { "=1": "Consultou um banco", "other": ["Consultou bancos ", ["count"], " vezes"] }
+    ]
+  ],
+  "01d5b21f8ff9d9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tentou consultar um banco",
+        "other": ["Tentou consultar bancos ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "223db7a6313892a8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Enviou ", ["count"], " requisição HTTP"],
+        "other": ["Enviou ", ["count"], " requisições HTTP"]
+      }
+    ]
+  ],
+  "60354ba784a7cf00": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou enviar ", ["count"], " requisição HTTP"],
+        "other": ["Tentou enviar ", ["count"], " requisições HTTP"]
+      }
+    ]
+  ],
+  "f5934d01bb8a0882": "Descobrir APIs e bancos do projeto",
+  "e0b1d271f9d23ad9": "Ler o esquema de um banco",
+  "2750f92a17129d85": "Consultar um banco",
+  "d2c71b10b2dc043b": "Enviar uma requisição HTTP"
 }

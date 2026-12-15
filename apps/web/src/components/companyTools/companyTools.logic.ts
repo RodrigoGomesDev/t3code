@@ -1,4 +1,5 @@
 import type { WorkspaceSavedQuery, WorkspaceSavedQueryList } from "@t3tools/contracts";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 
 const TOKEN_PREFIX = "rgcode:api-token:";
 
@@ -77,3 +78,54 @@ export const saveQuery = (
 
 /** First line of the SQL, for a one-line list entry. */
 export const sqlPreview = (sql: string) => sql.trim().split(/\r?\n/)[0] ?? "";
+
+const LAST_PROJECT_KEY = "kov:tools-last-project";
+
+/** The project and environment last opened on the Tools page, so the next visit starts there. */
+export interface LastToolsProject {
+  readonly environmentId: string;
+  readonly projectId: string;
+  readonly envName: string | null;
+}
+
+export const readLastToolsProject = (): LastToolsProject | null => {
+  try {
+    const parsed: unknown = JSON.parse(
+      globalThis.localStorage?.getItem(LAST_PROJECT_KEY) ?? "null",
+    );
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const { environmentId, projectId, envName } = parsed as Record<string, unknown>;
+    if (typeof environmentId !== "string" || typeof projectId !== "string") return null;
+    return { environmentId, projectId, envName: typeof envName === "string" ? envName : null };
+  } catch {
+    return null;
+  }
+};
+
+export const writeLastToolsProject = (value: LastToolsProject) => {
+  try {
+    globalThis.localStorage?.setItem(LAST_PROJECT_KEY, JSON.stringify(value));
+  } catch {
+    // Storage can be blocked; the page then opens on the project picker.
+  }
+};
+
+/** Search for `/tools` that opens the remembered project, or the picker when it is gone. */
+export const lastToolsSearch = (
+  remembered: LastToolsProject | null,
+  projects: ReadonlyArray<EnvironmentProject>,
+): { env?: string; project?: string } =>
+  remembered !== null &&
+  projects.some(
+    (project) =>
+      project.id === remembered.projectId &&
+      project.environmentId === remembered.environmentId &&
+      !project.isScratch &&
+      !project.archivedAt,
+  )
+    ? { env: remembered.environmentId, project: remembered.projectId }
+    : {};
+
+/** The remembered environment when the project still has it, else the first one. */
+export const pickEnvironmentName = (preferred: string | null, names: ReadonlyArray<string>) =>
+  preferred !== null && names.includes(preferred) ? preferred : (names[0] ?? null);

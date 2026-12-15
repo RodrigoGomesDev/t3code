@@ -37,6 +37,8 @@ import {
   sqlPreview,
   writeHistory,
 } from "./companyTools.logic";
+import { databaseResultPrompt } from "./askAi.logic";
+import { AskAiButton } from "./AskAiButton";
 
 type SidePane = "tables" | "saved" | "history";
 
@@ -78,6 +80,8 @@ export function DatabaseView(props: {
   const [allowWrites, setAllowWrites] = useState(false);
   const [running, setRunning] = useState(false);
   const [output, setOutput] = useState<Output>({ kind: "single", result: null });
+  // The SQL that produced the shown result; the editor may have changed since.
+  const [lastRunSql, setLastRunSql] = useState<string | null>(null);
   // Only the latest run may write its results; an older one finishing late is dropped.
   const runToken = useRef(0);
   const failedMessage = gt`The server could not run this query.`;
@@ -116,6 +120,7 @@ export function DatabaseView(props: {
     remember(text);
     const token = ++runToken.current;
     setRunning(true);
+    setLastRunSql(text);
     setOutput({ kind: "single", result: null });
     const response = await runQuery({
       environmentId,
@@ -185,6 +190,8 @@ export function DatabaseView(props: {
   const startSave = () => {
     setSavingName(saved.queries.find((query) => query.sql === sql)?.name ?? "");
   };
+
+  const shownResult = output.kind === "single" ? output.result : null;
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -391,11 +398,33 @@ export function DatabaseView(props: {
           </div>
         </form>
         {output.kind === "single" ? (
-          <DatabaseResult
-            result={output.result}
-            running={running}
-            exportName={`${props.database.label}-${props.envName}`}
-          />
+          <>
+            {shownResult !== null && lastRunSql !== null ? (
+              <div className="flex shrink-0 justify-end border-b px-2 py-1">
+                <AskAiButton
+                  environmentId={environmentId}
+                  projectId={projectId}
+                  prompt={() =>
+                    databaseResultPrompt({
+                      envName: props.envName,
+                      readOnly: props.readOnly,
+                      databaseId: props.database.id,
+                      databaseLabel: props.database.label,
+                      sql: lastRunSql,
+                      result: shownResult,
+                    })
+                  }
+                >
+                  <T>Ask AI about this result</T>
+                </AskAiButton>
+              </div>
+            ) : null}
+            <DatabaseResult
+              result={output.result}
+              running={running}
+              exportName={`${props.database.label}-${props.envName}`}
+            />
+          </>
         ) : (
           <ScrollArea className="min-h-0 flex-1">
             <div className="flex flex-col">

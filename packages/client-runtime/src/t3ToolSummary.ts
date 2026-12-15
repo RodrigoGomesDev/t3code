@@ -647,6 +647,104 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "workspace-discover": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                "=1": "Read the project's workspace",
+                other: part`Read the project's workspace ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                "=1": "Tried to read the project's workspace",
+                other: part`Tried to read the project's workspace ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "database-schema": {
+      const count = countEntities(
+        selected.map((call) => {
+          const environment = id(call.input?.environment);
+          const databaseId = id(call.input?.databaseId);
+          return environment && databaseId ? `${environment}/${databaseId}` : undefined;
+        }),
+      );
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Read ${{ count }} database schema`,
+                other: part`Read ${{ count }} database schemas`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to read ${{ count }} database schema`,
+                other: part`Tried to read ${{ count }} database schemas`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "database-query": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                "=1": "Queried a database",
+                other: part`Queried databases ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                "=1": "Tried to query a database",
+                other: part`Tried to query databases ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "http-request": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Sent ${{ count }} HTTP request`,
+                other: part`Sent ${{ count }} HTTP requests`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to send ${{ count }} HTTP request`,
+                other: part`Tried to send ${{ count }} HTTP requests`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "project-create": {
       const count = countEntities(projectIds);
       label = done

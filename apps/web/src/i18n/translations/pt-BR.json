@@ -23706,5 +23706,128 @@
   "2ab068dce708767e": "Usuários e permissões",
   "c2c5f08db72d615a": "somente leitura",
   "9d844254d4e35d54": "E-mail, nome ou usuário",
-  "dae76bc94807a96d": "Pesquisar usuários"
+  "dae76bc94807a96d": "Pesquisar usuários",
+  "dedcd2b91e74eedf": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Leu o workspace do projeto",
+        "other": ["Leu o workspace do projeto ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "d1f1451b0f0ad2e4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tentou ler o workspace do projeto",
+        "other": ["Tentou ler o workspace do projeto ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "d2247df006bcb4e0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Leu ", ["count"], " esquema de banco"],
+        "other": ["Leu ", ["count"], " esquemas de banco"]
+      }
+    ]
+  ],
+  "76e24eae4298e33b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou ler ", ["count"], " esquema de banco"],
+        "other": ["Tentou ler ", ["count"], " esquemas de banco"]
+      }
+    ]
+  ],
+  "3d5b87b8b957d82e": [
+    [
+      "count",
+      "plural",
+      { "=1": "Consultou um banco", "other": ["Consultou bancos ", ["count"], " vezes"] }
+    ]
+  ],
+  "01d5b21f8ff9d9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tentou consultar um banco",
+        "other": ["Tentou consultar bancos ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "223db7a6313892a8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Enviou ", ["count"], " requisição HTTP"],
+        "other": ["Enviou ", ["count"], " requisições HTTP"]
+      }
+    ]
+  ],
+  "60354ba784a7cf00": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou enviar ", ["count"], " requisição HTTP"],
+        "other": ["Tentou enviar ", ["count"], " requisições HTTP"]
+      }
+    ]
+  ],
+  "f5934d01bb8a0882": "Descobrir APIs e bancos do projeto",
+  "e0b1d271f9d23ad9": "Ler o esquema de um banco",
+  "2750f92a17129d85": "Consultar um banco",
+  "d2c71b10b2dc043b": "Enviar uma requisição HTTP",
+  "27446593010ec66e": "Ferramentas: Abrir",
+  "e071fcc7c34b5b8f": "Perguntar à IA sobre este resultado",
+  "a317d497139bfb9e": "Nenhuma API ou banco foi encontrado neste projeto ainda.",
+  "cdd1198cb835e26e": "Como esta página funciona",
+  "aa94bdf3c994a7c1": {
+    "t": "p",
+    "i": 1,
+    "c": [
+      "Os bancos vêm do arquivo ",
+      { "t": "code", "i": 2, "c": ".env" },
+      " de cada repositório (o ambiente ",
+      { "t": "code", "i": 3, "c": "local" },
+      ") e dos arquivos ",
+      { "t": "code", "i": 4, "c": ".env.<environment>" },
+      ", como ",
+      { "t": "code", "i": 5, "c": ".env.staging" },
+      " ou ",
+      { "t": "code", "i": 6, "c": ".env.production" },
+      "."
+    ]
+  },
+  "8144e018d72b4976": {
+    "t": "p",
+    "i": 1,
+    "c": "As APIs vêm da documentação Swagger ou OpenAPI que o servidor de desenvolvimento de cada repositório expõe."
+  },
+  "5f81ef074459af54": {
+    "t": "p",
+    "i": 1,
+    "c": "Produção é sempre somente leitura: consultas lá nunca alteram dados."
+  },
+  "346f3951c1a6c366": {
+    "t": "p",
+    "i": 1,
+    "c": "A IA pode usar as mesmas ferramentas nas threads deste projeto. Use Perguntar à IA ao lado de um resultado para abrir uma thread sobre ele; nada é enviado até você enviar."
+  },
+  "73fb38fa29ea13d9": "Perguntar à IA sobre esta resposta",
+  "e676dc97feafc981": "Perguntar à IA sobre o acesso deste usuário",
+  "f0a6d2a91542dab6": "O Kov não conseguiu abrir uma nova thread.",
+  "a9698bfee61ea14b": "Abre uma nova thread com isto como rascunho. Nada é enviado até você enviar.",
+  "7e0d563acd9b57d6": "Perguntar à IA",
+  "01361233ab4ecdbb": "Trocar de empresa"
 }

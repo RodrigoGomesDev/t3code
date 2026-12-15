@@ -51,6 +51,8 @@ import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUp
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { lastToolsSearch, readLastToolsProject } from "../companyTools/companyTools.logic";
+import { readProjects } from "../../state/entities";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -214,10 +216,12 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
 function SidebarUtilityItem({
   icon,
   label,
+  shortcutLabel,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
+  shortcutLabel?: string | null;
   onClick: () => void;
 }) {
   return (
@@ -228,7 +232,7 @@ function SidebarUtilityItem({
             {icon}
           </SidebarMenuButton>
         }
-        label={label}
+        label={shortcutLabel ? `${label} (${shortcutLabel})` : label}
       />
     </SidebarMenuItem>
   );
@@ -243,6 +247,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
@@ -260,7 +265,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   };
   const handleToolsClick = () => {
     closeMobileSidebar();
-    void navigate({ to: "/tools", search: {} });
+    void navigate({
+      to: "/tools",
+      search: lastToolsSearch(readLastToolsProject(), readProjects()),
+    });
   };
   const handleIssuesClick = () => {
     closeMobileSidebar();
@@ -329,6 +337,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           <SidebarUtilityItem
             icon={<WrenchIcon />}
             label={gt`Tools: APIs and databases`}
+            shortcutLabel={shortcutLabelForCommand(keybindings, "tools.open")}
             onClick={handleToolsClick}
           />
           {!hiddenEntries.includes("usage") ? (

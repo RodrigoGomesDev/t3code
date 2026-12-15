@@ -29,6 +29,27 @@ describe("summarizeT3ToolCalls", () => {
     });
   });
 
+  it("names the project tools' work instead of reusing project and browser wording", () => {
+    const query = completed({ environment: "local", databaseId: "api", sql: "select 1" });
+    expect(summarizeT3ToolCalls("database-query", [query]).label).toBe("Queried a database");
+    expect(summarizeT3ToolCalls("database-query", [query, query, query]).label).toBe(
+      "Queried databases 3 times",
+    );
+    expect(
+      summarizeT3ToolCalls("database-schema", [
+        completed({ environment: "local", databaseId: "api" }),
+        completed({ environment: "local", databaseId: "api" }),
+        completed({ environment: "production", databaseId: "api" }),
+      ]).label,
+    ).toBe("Read 2 database schemas");
+    expect(summarizeT3ToolCalls("http-request", [completed({}), completed({})]).label).toBe(
+      "Sent 2 HTTP requests",
+    );
+    expect(summarizeT3ToolCalls("workspace-discover", [completed({})]).label).toBe(
+      "Read the project's workspace",
+    );
+  });
+
   it("does not confuse a child's failure or wait timeout with failure of the orchestration call", () => {
     const failedChild = { taskId: "task-1", status: "failed", summary: "command not found" };
     expect(

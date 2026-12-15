@@ -12,6 +12,7 @@ import { T, useGT } from "gt-react";
 import {
   BuildingIcon,
   DatabaseIcon,
+  InfoIcon,
   LockIcon,
   RefreshCwIcon,
   SendIcon,
@@ -42,8 +43,16 @@ import {
 } from "../WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { type ApiEndpoint, fillPath, parseOpenApi } from "./openApi";
-import { readStoredToken, writeStoredToken } from "./companyTools.logic";
+import {
+  pickEnvironmentName,
+  readLastToolsProject,
+  readStoredToken,
+  writeLastToolsProject,
+  writeStoredToken,
+} from "./companyTools.logic";
 import { AccessView } from "./AccessView";
+import { httpResponsePrompt } from "./askAi.logic";
+import { AskAiButton } from "./AskAiButton";
 import { DatabaseView } from "./DatabaseView";
 
 const AWS_SOURCE_LABEL = "AWS Secrets Manager";
@@ -89,6 +98,16 @@ export function CompanyToolsPage() {
               </WorkspaceBreadcrumbItem>
             ) : null}
           </WorkspaceBreadcrumb>
+          {project !== null ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => void navigate({ to: "/tools", search: {} })}
+            >
+              <BuildingIcon />
+              <T>Switch company</T>
+            </Button>
+          ) : null}
         </WorkspacePageHeader>
         {project === null ? (
           <ProjectPicker
@@ -122,6 +141,7 @@ function ProjectPicker(props: {
         <p className="text-muted-foreground text-sm">
           <T>Pick a company or project to see its APIs and databases.</T>
         </p>
+        <ToolsHelp />
         {props.projects.map((project) => (
           <button
             key={`${project.environmentId}:${project.id}`}
@@ -149,7 +169,12 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
   const discover = useAtomCommand(serverEnvironment.workspaceToolsDiscover);
   const [discovery, setDiscovery] = useState<WorkspaceDiscovery | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [envName, setEnvName] = useState<string | null>(null);
+  const [envName, setEnvName] = useState<string | null>(() => {
+    const remembered = readLastToolsProject();
+    return remembered?.environmentId === environmentId && remembered.projectId === projectId
+      ? remembered.envName
+      : null;
+  });
   const [selection, setSelection] = useState<Selection | null>(null);
 
   // A new object asks the effect to read the project again.
@@ -168,7 +193,19 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
         }
         setError(null);
         setDiscovery(response.value);
-        setEnvName((current) => current ?? response.value.environments[0]?.name ?? null);
+        const names = response.value.environments.map((item) => item.name);
+        setEnvName((current) => pickEnvironmentName(current, names));
+        const remembered = readLastToolsProject();
+        writeLastToolsProject({
+          environmentId,
+          projectId,
+          envName: pickEnvironmentName(
+            remembered?.environmentId === environmentId && remembered.projectId === projectId
+              ? remembered.envName
+              : null,
+            names,
+          ),
+        });
         const firstApi = response.value.repos.find((repo) => repo.openApiPath !== null);
         setSelection(
           (current) => current ?? (firstApi ? { kind: "api", repo: firstApi.name } : null),
@@ -178,7 +215,7 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
     return () => {
       cancelled = true;
     };
-  }, [environmentId, discover, failedMessage, discoveryRequest]);
+  }, [environmentId, projectId, discover, failedMessage, discoveryRequest]);
 
   if (error !== null) {
     return <p className="p-6 text-destructive-foreground text-sm">{error}</p>;
@@ -215,7 +252,9 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             value={envName === null ? [] : [envName]}
             onValueChange={(next) => {
               const value = next[0];
-              if (typeof value === "string") setEnvName(value);
+              if (typeof value !== "string") return;
+              setEnvName(value);
+              writeLastToolsProject({ environmentId, projectId, envName: value });
             }}
           >
             {discovery.environments.map((item) => (
@@ -321,12 +360,53 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             databases={environment.databases}
             onOpenSql={(database) => setSelection({ kind: "database", id: database.id })}
           />
+        ) : apis.length === 0 &&
+          discovery.environments.every((item) => item.databases.length === 0) ? (
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="mx-auto flex max-w-2xl flex-col gap-3 p-6">
+              <p className="font-medium text-sm">
+                <T>No API or database was found in this project yet.</T>
+              </p>
+              <ToolsHelp />
+            </div>
+          </ScrollArea>
         ) : (
           <p className="m-auto p-6 text-center text-muted-foreground text-sm">
             <T>Pick an API or a database on the left.</T>
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** What the page reads and what it will not do, for someone opening it the first time. */
+function ToolsHelp() {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg border bg-muted/40 px-4 py-3 text-muted-foreground text-xs">
+      <span className="flex items-center gap-1.5 font-medium text-foreground text-sm">
+        <InfoIcon className="size-3.5" />
+        <T>How this page works</T>
+      </span>
+      <T>
+        <p>
+          Databases come from each repo's <code>.env</code> file (the <code>local</code>{" "}
+          environment) and its <code>.env.&lt;environment&gt;</code> files, like{" "}
+          <code>.env.staging</code> or <code>.env.production</code>.
+        </p>
+      </T>
+      <T>
+        <p>APIs come from the Swagger or OpenAPI docs that each repo's dev server serves.</p>
+      </T>
+      <T>
+        <p>Production is always read-only: queries there can never change data.</p>
+      </T>
+      <T>
+        <p>
+          The AI can use the same tools in this project's threads. Use Ask AI next to a result to
+          start a thread about it; nothing is sent until you send it.
+        </p>
+      </T>
     </div>
   );
 }
@@ -376,6 +456,14 @@ function ApiView(props: {
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<HttpClientSendResult | null>(null);
+  // What produced `result`; the form may have changed since.
+  const [sent, setSent] = useState<{
+    readonly method: HttpClientMethod;
+    readonly path: string;
+    readonly body: string;
+    readonly baseUrl: string;
+    readonly sentToken: boolean;
+  } | null>(null);
 
   // A new object asks the effect to fetch the OpenAPI document again.
   const [specRequest, setSpecRequest] = useState(() =>
@@ -440,6 +528,7 @@ function ApiView(props: {
       },
     });
     setSending(false);
+    setSent({ method, path, body, baseUrl, sentToken: token.trim() !== "" });
     setResult(
       response._tag === "Success"
         ? response.value
@@ -566,6 +655,28 @@ function ApiView(props: {
             />
           ) : null}
         </form>
+        {result !== null && sent !== null && !sending ? (
+          <div className="flex shrink-0 justify-end border-b px-2 py-1">
+            <AskAiButton
+              environmentId={environmentId}
+              projectId={props.projectId}
+              prompt={() =>
+                httpResponsePrompt({
+                  envName: props.envName,
+                  repo: props.repo.name,
+                  baseUrl: sent.baseUrl,
+                  method: sent.method,
+                  path: sent.path,
+                  requestBody: sent.body,
+                  sentToken: sent.sentToken,
+                  result,
+                })
+              }
+            >
+              <T>Ask AI about this response</T>
+            </AskAiButton>
+          </div>
+        ) : null}
         <HttpClientResponse
           result={result}
           tab="body"

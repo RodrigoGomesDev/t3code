@@ -50,6 +50,10 @@ export type T3McpToolSummaryAction =
   | "project-update"
   | "project-delete"
   | "project-clone"
+  | "workspace-discover"
+  | "database-schema"
+  | "database-query"
+  | "http-request"
   | "environment-read"
   | "environment-links"
   | "environment-link"
@@ -467,11 +471,11 @@ const T3_MCP_TOOL_DEFINITIONS = {
   t3_project_clone: tool(["Clone", "Cloning", "Cloned", "a repository"], "project-clone"),
   kov_workspace_discover: tool(
     ["Discover", "Discovering", "Discovered", "project APIs and databases"],
-    "project-read",
+    "workspace-discover",
   ),
-  kov_db_schema: tool(["Read", "Reading", "Read", "a database schema"], "project-read"),
-  kov_db_query: tool(["Query", "Querying", "Queried", "a database"], "project-read"),
-  kov_http_request: tool(["Send", "Sending", "Sent", "an HTTP request"], "browser"),
+  kov_db_schema: tool(["Read", "Reading", "Read", "a database schema"], "database-schema"),
+  kov_db_query: tool(["Query", "Querying", "Queried", "a database"], "database-query"),
+  kov_http_request: tool(["Send", "Sending", "Sent", "an HTTP request"], "http-request", "browser"),
   t3_attachment_prepare_upload: tool(
     ["Prepare", "Preparing", "Prepared", "an attachment upload"],
     "attachment-prepare",

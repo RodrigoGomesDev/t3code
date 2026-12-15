@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { HISTORY_LIMIT, pushHistory, saveQuery, sqlPreview } from "./companyTools.logic";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
+
+import {
+  HISTORY_LIMIT,
+  lastToolsSearch,
+  pickEnvironmentName,
+  pushHistory,
+  saveQuery,
+  sqlPreview,
+} from "./companyTools.logic";
 
 describe("query history", () => {
   it("keeps the newest first, without repeats, up to the limit", () => {
@@ -26,5 +35,31 @@ describe("saved queries", () => {
 
   it("previews the first line", () => {
     expect(sqlPreview("\n  select *\nfrom t")).toBe("select *");
+  });
+});
+
+describe("last opened project", () => {
+  const project = (fields: { environmentId?: string; archivedAt?: string }) =>
+    ({
+      id: "p1",
+      environmentId: "e1",
+      archivedAt: null,
+      ...fields,
+    }) as unknown as EnvironmentProject;
+  const remembered = { environmentId: "e1", projectId: "p1", envName: "staging" };
+
+  it("opens the remembered project only while it is still listed and live", () => {
+    expect(lastToolsSearch(remembered, [project({})])).toEqual({ env: "e1", project: "p1" });
+    expect(lastToolsSearch(remembered, [project({ environmentId: "e2" })])).toEqual({});
+    expect(lastToolsSearch(remembered, [project({ archivedAt: "2026-01-01T00:00:00Z" })])).toEqual(
+      {},
+    );
+    expect(lastToolsSearch(null, [project({})])).toEqual({});
+  });
+
+  it("restores the remembered environment when the project still has it", () => {
+    expect(pickEnvironmentName("staging", ["local", "staging"])).toBe("staging");
+    expect(pickEnvironmentName("gone", ["local", "staging"])).toBe("local");
+    expect(pickEnvironmentName(null, [])).toBeNull();
   });
 });

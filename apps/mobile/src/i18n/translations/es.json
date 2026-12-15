@@ -14285,5 +14285,86 @@
         "stopped": "Se dejó de buscar herramientas de T3"
       }
     ]
-  ]
+  ],
+  "dedcd2b91e74eedf": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Read the project's workspace",
+        "other": ["Read the project's workspace ", ["count"], " times"]
+      }
+    ]
+  ],
+  "d1f1451b0f0ad2e4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tried to read the project's workspace",
+        "other": ["Tried to read the project's workspace ", ["count"], " times"]
+      }
+    ]
+  ],
+  "d2247df006bcb4e0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read ", ["count"], " database schema"],
+        "other": ["Read ", ["count"], " database schemas"]
+      }
+    ]
+  ],
+  "76e24eae4298e33b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read ", ["count"], " database schema"],
+        "other": ["Tried to read ", ["count"], " database schemas"]
+      }
+    ]
+  ],
+  "3d5b87b8b957d82e": [
+    [
+      "count",
+      "plural",
+      { "=1": "Queried a database", "other": ["Queried databases ", ["count"], " times"] }
+    ]
+  ],
+  "01d5b21f8ff9d9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tried to query a database",
+        "other": ["Tried to query databases ", ["count"], " times"]
+      }
+    ]
+  ],
+  "223db7a6313892a8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Sent ", ["count"], " HTTP request"],
+        "other": ["Sent ", ["count"], " HTTP requests"]
+      }
+    ]
+  ],
+  "60354ba784a7cf00": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to send ", ["count"], " HTTP request"],
+        "other": ["Tried to send ", ["count"], " HTTP requests"]
+      }
+    ]
+  ],
+  "f5934d01bb8a0882": "Discover project APIs and databases",
+  "e0b1d271f9d23ad9": "Read a database schema",
+  "2750f92a17129d85": "Query a database",
+  "d2c71b10b2dc043b": "Send an HTTP request"
 }

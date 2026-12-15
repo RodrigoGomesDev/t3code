@@ -158,12 +158,14 @@ import {
   useDescendantSubagentShells,
   useHiddenThreadKeys,
   useEnvironmentThreadRefs,
+  readProjects,
   useProjects,
   useQuietThreadProjection,
   useServerConfigs,
   useVisibleThreadShells,
   waitForProject,
 } from "../state/entities";
+import { lastToolsSearch, readLastToolsProject } from "./companyTools/companyTools.logic";
 import { visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
 import { hasAnyThreadSubagents } from "@t3tools/client-runtime/state/thread-subagents";
 import { filterSearchableThreads } from "@t3tools/client-runtime/state/thread-search";
@@ -1850,28 +1852,6 @@ function OpenCommandPaletteDialog(props: {
     });
     actionItems.push({
       kind: "action",
-      value: "action:open-company-tools",
-      searchTerms: [
-        "tools",
-        "ferramentas",
-        "api",
-        "swagger",
-        "database",
-        "banco",
-        "company",
-        "empresa",
-      ],
-      title: gt`Open tools (APIs and databases)`,
-      icon: <WrenchIcon className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        await navigate({
-          to: "/tools",
-          search: { env: activeThread.environmentId, project: activeThread.projectId },
-        });
-      },
-    });
-    actionItems.push({
-      kind: "action",
       value: "action:open-database",
       searchTerms: ["database", "sql", "postgres", "query", "tables", "db", "panel"],
       title: gt`Open database`,
@@ -2128,6 +2108,36 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  // Inside a thread, its own project; elsewhere, the project last opened on the Tools page.
+  const toolsProject =
+    activeThread != null
+      ? { env: activeThread.environmentId, project: activeThread.projectId }
+      : null;
+  actionItems.push({
+    kind: "action",
+    value: "action:open-company-tools",
+    searchTerms: [
+      "tools",
+      "ferramentas",
+      "api",
+      "swagger",
+      "database",
+      "banco",
+      "company",
+      "empresa",
+      "access",
+      "acesso",
+    ],
+    title: gt`Open tools (APIs and databases)`,
+    icon: <WrenchIcon className={ITEM_ICON_CLASS} />,
+    shortcutCommand: "tools.open",
+    run: async () => {
+      await navigate({
+        to: "/tools",
+        search: toolsProject ?? lastToolsSearch(readLastToolsProject(), readProjects()),
+      });
+    },
+  });
   actionItems.push({
     kind: "action",
     value: "action:usage",

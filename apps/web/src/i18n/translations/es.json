@@ -23697,5 +23697,130 @@
   "2ab068dce708767e": "Users and permissions",
   "c2c5f08db72d615a": "read-only",
   "9d844254d4e35d54": "Email, name or username",
-  "dae76bc94807a96d": "Search users"
+  "dae76bc94807a96d": "Search users",
+  "dedcd2b91e74eedf": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Read the project's workspace",
+        "other": ["Read the project's workspace ", ["count"], " times"]
+      }
+    ]
+  ],
+  "d1f1451b0f0ad2e4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tried to read the project's workspace",
+        "other": ["Tried to read the project's workspace ", ["count"], " times"]
+      }
+    ]
+  ],
+  "d2247df006bcb4e0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read ", ["count"], " database schema"],
+        "other": ["Read ", ["count"], " database schemas"]
+      }
+    ]
+  ],
+  "76e24eae4298e33b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read ", ["count"], " database schema"],
+        "other": ["Tried to read ", ["count"], " database schemas"]
+      }
+    ]
+  ],
+  "3d5b87b8b957d82e": [
+    [
+      "count",
+      "plural",
+      { "=1": "Queried a database", "other": ["Queried databases ", ["count"], " times"] }
+    ]
+  ],
+  "01d5b21f8ff9d9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tried to query a database",
+        "other": ["Tried to query databases ", ["count"], " times"]
+      }
+    ]
+  ],
+  "223db7a6313892a8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Sent ", ["count"], " HTTP request"],
+        "other": ["Sent ", ["count"], " HTTP requests"]
+      }
+    ]
+  ],
+  "60354ba784a7cf00": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to send ", ["count"], " HTTP request"],
+        "other": ["Tried to send ", ["count"], " HTTP requests"]
+      }
+    ]
+  ],
+  "f5934d01bb8a0882": "Discover project APIs and databases",
+  "e0b1d271f9d23ad9": "Read a database schema",
+  "2750f92a17129d85": "Query a database",
+  "d2c71b10b2dc043b": "Send an HTTP request",
+  "27446593010ec66e": "Tools: Open",
+  "e071fcc7c34b5b8f": "Ask AI about this result",
+  "a317d497139bfb9e": "No API or database was found in this project yet.",
+  "cdd1198cb835e26e": "How this page works",
+  "aa94bdf3c994a7c1": {
+    "t": "p",
+    "i": 1,
+    "c": [
+      "Databases come from each repo's ",
+      { "t": "code", "i": 2, "c": ".env" },
+      " file (the ",
+      { "t": "code", "i": 3, "c": "local" },
+      " ",
+      "environment) and its ",
+      { "t": "code", "i": 4, "c": ".env.<environment>" },
+      " files, like",
+      " ",
+      { "t": "code", "i": 5, "c": ".env.staging" },
+      " or ",
+      { "t": "code", "i": 6, "c": ".env.production" },
+      "."
+    ]
+  },
+  "8144e018d72b4976": {
+    "t": "p",
+    "i": 1,
+    "c": "APIs come from the Swagger or OpenAPI docs that each repo's dev server serves."
+  },
+  "5f81ef074459af54": {
+    "t": "p",
+    "i": 1,
+    "c": "Production is always read-only: queries there can never change data."
+  },
+  "346f3951c1a6c366": {
+    "t": "p",
+    "i": 1,
+    "c": "The AI can use the same tools in this project's threads. Use Ask AI next to a result to start a thread about it; nothing is sent until you send it."
+  },
+  "73fb38fa29ea13d9": "Ask AI about this response",
+  "e676dc97feafc981": "Ask AI about this user's access",
+  "f0a6d2a91542dab6": "Kov could not open a new thread.",
+  "a9698bfee61ea14b": "Opens a new thread with this as a draft. Nothing is sent until you send it.",
+  "7e0d563acd9b57d6": "Ask AI",
+  "01361233ab4ecdbb": "Switch company"
 }

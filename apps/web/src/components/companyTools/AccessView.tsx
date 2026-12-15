@@ -33,6 +33,8 @@ import {
   statusTone,
   tableKey,
 } from "./access.logic";
+import { userAccessPrompt } from "./askAi.logic";
+import { AskAiButton } from "./AskAiButton";
 
 type RowRecord = ReadonlyMap<string, string | null>;
 
@@ -377,6 +379,32 @@ function AccessUser(props: {
                   <T>Read-only</T>
                 </span>
               ) : null}
+              <AskAiButton
+                environmentId={props.target.environmentId}
+                projectId={props.target.projectId}
+                prompt={() =>
+                  userAccessPrompt({
+                    envName: props.target.envName,
+                    readOnly: props.target.readOnly,
+                    databaseId: props.target.database.id,
+                    databaseLabel: props.target.database.label,
+                    usersTable: tableKey(model.users),
+                    identity: [
+                      ...new Set([
+                        model.keyColumn,
+                        ...model.identityColumns,
+                        ...model.statusColumns,
+                      ]),
+                    ].map((column) => [column, user.get(column) ?? null] as const),
+                    sections: sections.map((section) => ({
+                      title: section.title,
+                      result: results.get(section.key) ?? null,
+                    })),
+                  })
+                }
+              >
+                <T>Ask AI about this user's access</T>
+              </AskAiButton>
               {deactivate !== null ? <CopySqlButton sql={deactivate} kind="deactivate" /> : null}
             </span>
           </div>
