@@ -1,18 +1,18 @@
 #!/bin/bash
-# RG Code: gerar/instalar o app e trazer dados do T3 Code oficial.
+# Kov: gerar/instalar o app e trazer dados do T3 Code oficial.
 #
-#   fork/rgcode.sh install      gera o app, instala em /Applications e apaga tudo que o build deixou
+#   fork/kov.sh install      gera o app, instala em /Applications e apaga tudo que o build deixou
 #                               (se o app estiver aberto, a troca acontece quando você fechar o app)
-#   fork/rgcode.sh import-t3    copia projetos, conversas e configurações do T3 oficial (~/.t3) para o RG Code
-#   fork/rgcode.sh clean        apaga sobras de build (dist, saídas temporárias)
+#   fork/kov.sh import-t3    copia projetos, conversas e configurações do T3 oficial (~/.t3) para o Kov
+#   fork/kov.sh clean        apaga sobras de build (dist, saídas temporárias)
 #
-# Os dados do RG Code ficam em ~/.rgcode e NÃO são tocados por `install`: reinstalar nunca perde nada.
+# Os dados do Kov ficam em ~/.kov e NÃO são tocados por `install`: reinstalar nunca perde nada.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-APP_NAME="RG Code"
+APP_NAME="Kov"
 APP_PATH="/Applications/${APP_NAME}.app"
-RG_HOME="${HOME}/.rgcode"
+RG_HOME="${HOME}/.kov"
 T3_HOME="${HOME}/.t3"
 
 use_toolchain() {
@@ -39,13 +39,35 @@ quit_app() {
 
 clean() {
   rm -rf "${REPO}/apps/server/dist" "${REPO}/apps/web/dist" "${REPO}/apps/desktop/dist-electron" \
-    "${REPO}/release" "${TMPDIR:-/tmp}"/rgcode-build.*
+    "${REPO}/release" "${TMPDIR:-/tmp}"/kov-build.*
   echo "Sobras de build apagadas."
 }
 
+# The app was called RG Code before: move its data and remove the old app, once.
+migrate_from_rgcode() {
+  local old_app="/Applications/RG Code.app"
+  if ps -axo command= | grep -F "${old_app}/Contents/MacOS/" | grep -vq -F "grep"; then
+    echo "Feche o RG Code (Cmd+Q) antes de instalar o Kov." >&2
+    exit 1
+  fi
+  if [ -d "${HOME}/.rgcode" ] && [ ! -e "${RG_HOME}" ]; then
+    mv "${HOME}/.rgcode" "${RG_HOME}"
+    echo "Dados do RG Code movidos para ${RG_HOME}."
+  fi
+  local support="${HOME}/Library/Application Support"
+  if [ -d "${support}/rgcode" ] && [ ! -e "${support}/kov" ]; then
+    mv "${support}/rgcode" "${support}/kov"
+  fi
+  if [ -d "${old_app}" ]; then
+    rm -rf "${old_app}"
+    echo "App antigo RG Code removido."
+  fi
+}
+
 install() {
+  migrate_from_rgcode
   use_toolchain
-  OUT="$(mktemp -d "${TMPDIR:-/tmp}/rgcode-build.XXXXXX")"
+  OUT="$(mktemp -d "${TMPDIR:-/tmp}/kov-build.XXXXXX")"
   trap 'rm -rf "${OUT}"' EXIT
   unset GITHUB_REPOSITORY T3CODE_DESKTOP_UPDATE_REPOSITORY
   echo "Gerando ${APP_NAME} (alguns minutos)..."
@@ -82,14 +104,14 @@ import_t3() {
   [ -f "${src}/statev2.sqlite" ] || { echo "Não achei dados do T3 em ${src}" >&2; exit 1; }
   quit_app
   if [ -f "${dst}/statev2.sqlite" ] && [ "${1:-}" != "--yes" ]; then
-    read -r -p "O RG Code já tem dados. Substituir pelo que está no T3 oficial? [s/N] " answer
+    read -r -p "O Kov já tem dados. Substituir pelo que está no T3 oficial? [s/N] " answer
     [ "${answer}" = "s" ] || { echo "Nada foi alterado."; exit 0; }
   fi
   mkdir -p "${dst}"
   if [ -f "${dst}/statev2.sqlite" ]; then
     local backup="${RG_HOME}/backup-$(date +%Y%m%d-%H%M%S)"
     mkdir -p "${backup}" && cp -p "${dst}"/statev2.sqlite* "${backup}/" 2>/dev/null || true
-    echo "Backup do RG Code anterior em ${backup}"
+    echo "Backup do Kov anterior em ${backup}"
   fi
   rm -f "${dst}"/statev2.sqlite "${dst}"/statev2.sqlite-wal "${dst}"/statev2.sqlite-shm
   # .backup gives a consistent copy even while the official app is writing to it.

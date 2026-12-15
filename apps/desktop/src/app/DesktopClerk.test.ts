@@ -138,13 +138,13 @@ describe("DesktopClerk", () => {
       name: "packaged macOS",
       isDevelopment: false,
       platform: "darwin" as const,
-      userData: "/tmp/app-data/rgcode",
+      userData: "/tmp/app-data/kov",
     },
     {
       name: "packaged Windows",
       isDevelopment: false,
       platform: "win32" as const,
-      userData: "/tmp/app-data/rgcode",
+      userData: "/tmp/app-data/kov",
     },
     {
       name: "development",
@@ -296,7 +296,7 @@ describe("DesktopClerk", () => {
 
         assert.isTrue(Exit.hasInterrupts(exit));
         assert.deepEqual(events, [
-          "setPath:userData:/tmp/app-data/rgcode",
+          "setPath:userData:/tmp/app-data/kov",
           "requestSingleInstanceLock",
           "quit",
         ]);
