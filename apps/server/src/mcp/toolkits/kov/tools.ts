@@ -38,7 +38,7 @@ const WorkspaceDiscoverTool = Tool.make("kov_workspace_discover", {
 const DatabaseSchemaTool = Tool.make("kov_db_schema", {
   ...shared,
   description:
-    "List a project database's tables, one per line as `schema.table(column type, ...)`. Full-access threads only.",
+    "List a project database's tables, one per line as `schema.table(column type, ...)` plus ` fk col -> schema.table(col)` per foreign key. Full-access threads only.",
   parameters: Schema.Struct(DatabaseRef),
   success: Schema.Struct({ tableCount: Schema.Number, tables: Schema.String }),
 })

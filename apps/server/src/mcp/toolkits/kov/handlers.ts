@@ -60,11 +60,29 @@ const workspaceFailure = Effect.mapError(
     new OrchestratorMcpFailure({ code: "invalid_request", message: error.message }),
 );
 
-const formatTables = (tables: ReadonlyArray<DatabaseTable>) =>
+/** `fk a,b -> s.t(x,y)` per key, so an agent can write joins without guessing. */
+const formatForeignKeys = (table: DatabaseTable) => {
+  const keys = new Map<string, { columns: string[]; target: string; refColumns: string[] }>();
+  for (const fk of table.foreignKeys ?? []) {
+    const key = keys.get(fk.name) ?? {
+      columns: [],
+      target: `${fk.refSchema}.${fk.refTable}`,
+      refColumns: [],
+    };
+    key.columns.push(fk.column);
+    key.refColumns.push(fk.refColumn);
+    keys.set(fk.name, key);
+  }
+  return [...keys.values()]
+    .map((key) => ` fk ${key.columns.join(",")} -> ${key.target}(${key.refColumns.join(",")})`)
+    .join(";");
+};
+
+export const formatTables = (tables: ReadonlyArray<DatabaseTable>) =>
   tables
     .map(
       (table) =>
-        `${table.schema}.${table.name}(${table.columns.map((column) => `${column.name} ${column.type}`).join(", ")})`,
+        `${table.schema}.${table.name}(${table.columns.map((column) => `${column.name} ${column.type}`).join(", ")})${formatForeignKeys(table)}`,
     )
     .join("\n");
 

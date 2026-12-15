@@ -59,7 +59,20 @@ const layerServices = Layer.mergeAll(
                 { name: "email", type: "text" },
               ],
             },
-            { schema: "public", name: "empty", columns: [] },
+            {
+              schema: "public",
+              name: "orders",
+              columns: [{ name: "user_id", type: "uuid" }],
+              foreignKeys: [
+                {
+                  name: "orders_user_fk",
+                  column: "user_id",
+                  refSchema: "public",
+                  refTable: "users",
+                  refColumn: "id",
+                },
+              ],
+            },
           ],
         });
       },
@@ -199,12 +212,13 @@ it.layer(layerTest)("Kov MCP tools", (it) => {
     }),
   );
 
-  it.effect("schema lists one table per line", () =>
+  it.effect("schema lists one table per line with its foreign keys", () =>
     Effect.gen(function* () {
       state.schemas = [];
       expect(yield* call("kov_db_schema", ref)).toEqual({
         tableCount: 2,
-        tables: "public.users(id uuid, email text)\npublic.empty()",
+        tables:
+          "public.users(id uuid, email text)\npublic.orders(user_id uuid) fk user_id -> public.users(id)",
       });
       expect(state.schemas).toEqual([{ projectId, ...ref }]);
     }),
