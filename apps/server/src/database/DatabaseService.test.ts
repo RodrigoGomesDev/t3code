@@ -22,6 +22,61 @@ describe("DatabaseService", () => {
     assert.strictEqual(DatabaseService.cellText({ a: 1 }), '{"a":1}');
   });
 
+  it("groups columns and foreign keys by table", () => {
+    const tables = DatabaseService.groupSchemaRows(
+      [
+        { schema: "public", table: "users", column: "id", type: "integer" },
+        { schema: "public", table: "user_roles", column: "user_id", type: "integer" },
+        { schema: "public", table: "user_roles", column: "role_id", type: "integer" },
+      ],
+      [
+        {
+          schema: "public",
+          table: "user_roles",
+          name: "user_roles_user_id_fkey",
+          column: "user_id",
+          refSchema: "public",
+          refTable: "users",
+          refColumn: "id",
+        },
+        {
+          schema: "public",
+          table: "gone",
+          name: "gone_fkey",
+          column: "x",
+          refSchema: "public",
+          refTable: "users",
+          refColumn: "id",
+        },
+      ],
+    );
+    assert.deepStrictEqual(tables, [
+      {
+        schema: "public",
+        name: "users",
+        columns: [{ name: "id", type: "integer" }],
+        foreignKeys: [],
+      },
+      {
+        schema: "public",
+        name: "user_roles",
+        columns: [
+          { name: "user_id", type: "integer" },
+          { name: "role_id", type: "integer" },
+        ],
+        foreignKeys: [
+          {
+            name: "user_roles_user_id_fkey",
+            column: "user_id",
+            refSchema: "public",
+            refTable: "users",
+            refColumn: "id",
+          },
+        ],
+      },
+    ]);
+  });
+
   it.effect("keeps each project's connections apart", () =>
     Effect.gen(function* () {
       const service = yield* DatabaseService.DatabaseService;
@@ -75,7 +130,7 @@ describe("DatabaseService", () => {
         const service = yield* DatabaseService.DatabaseService;
         const setup = yield* service.query({
           url,
-          sql: "create table if not exists t3_fork_probe(id int primary key, note text, data jsonb); delete from t3_fork_probe; insert into t3_fork_probe values (1, 'a', '{\"k\":1}'), (2, null, null)",
+          sql: "drop table if exists t3_fork_probe_child; create table if not exists t3_fork_probe(id int primary key, note text, data jsonb); delete from t3_fork_probe; insert into t3_fork_probe values (1, 'a', '{\"k\":1}'), (2, null, null); create table t3_fork_probe_child(id int primary key, probe_id int references t3_fork_probe(id))",
           allowWrites: true,
         });
         assert.strictEqual(setup._tag, "Rows", JSON.stringify(setup));
@@ -109,7 +164,21 @@ describe("DatabaseService", () => {
           ["id", "note", "data"],
         );
 
-        yield* service.query({ url, sql: "drop table t3_fork_probe", allowWrites: true });
+        const child = schema.tables.find((table) => table.name === "t3_fork_probe_child");
+        assert.deepStrictEqual(
+          child?.foreignKeys?.map(({ column, refTable, refColumn }) => ({
+            column,
+            refTable,
+            refColumn,
+          })),
+          [{ column: "probe_id", refTable: "t3_fork_probe", refColumn: "id" }],
+        );
+
+        yield* service.query({
+          url,
+          sql: "drop table t3_fork_probe_child; drop table t3_fork_probe",
+          allowWrites: true,
+        });
       }).pipe(Effect.provide(TestLayer)),
     );
   });

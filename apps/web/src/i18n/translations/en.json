@@ -23364,5 +23364,34 @@
     ["count", "plural", { "one": [["count"], " row"], "other": [["count"], " rows"] }]
   ],
   "d40f8912aab37a4d": "Save query",
-  "2a71982070089269": "Run on all databases"
+  "2a71982070089269": "Run on all databases",
+  "256dd14aafd9022b": "Clipboard API is unavailable while copying SQL.",
+  "4bb6d9a995645497": "Failed to copy SQL to the clipboard.",
+  "eb59703011562c4d": "Copy SQL that removes this row",
+  "bf8aa4766bc3624b": "Copy SQL that deactivates this user",
+  "f0578e109081ffe8": "Access",
+  "b59b7c0bb9510e24": "No users table found",
+  "1159ac3c24f8c593": "Access looks for a table named like users, accounts, members, people or customers, preferably with an email column, and for tables that point at it with names like roles, permissions, groups, memberships or companies. Use the SQL editor to look around this database.",
+  "54f96ae441cfe92b": "Open the SQL editor",
+  "83d7a03e670e14f2": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " by ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "8e7d0fca9d3b0c79": "Search to list up to 50 users. An empty search lists the first 50.",
+  "438f8cd39b5d28c7": "No user matches this search.",
+  "57286f4733108671": "Pick a user to see their access.",
+  "3fcdb2a1fae8fe75": "No table that grants access points at this users table.",
+  "6f10c9a07e7e9bf7": "No rows for this user.",
+  "d8263eee1c43825d": "Copy deactivate SQL",
+  "2ab068dce708767e": "Users and permissions",
+  "c2c5f08db72d615a": "read-only",
+  "9d844254d4e35d54": "Email, name or username",
+  "dae76bc94807a96d": "Search users"
 }

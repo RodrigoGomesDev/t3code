@@ -1,0 +1,237 @@
+import type { DatabaseTable } from "@t3tools/contracts";
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  accessRowsSql,
+  deactivateSql,
+  detectAccessModel,
+  directRowsSql,
+  likePattern,
+  nameTokens,
+  resultRecords,
+  revokeSql,
+  searchUsersSql,
+  sqlLiteral,
+  statusTone,
+} from "./access.logic";
+
+const table = (
+  name: string,
+  columns: ReadonlyArray<readonly [string, string]>,
+  foreignKeys: ReadonlyArray<readonly [string, string, string]> = [],
+  schema = "public",
+): DatabaseTable => ({
+  schema,
+  name,
+  columns: columns.map(([column, type]) => ({ name: column, type })),
+  foreignKeys: foreignKeys.map(([column, refTable, refColumn]) => ({
+    name: `${name}_${column}_fkey`,
+    column,
+    refSchema: "public",
+    refTable,
+    refColumn,
+  })),
+});
+
+const users = table(
+  "users",
+  [
+    ["id", "integer"],
+    ["email", "character varying"],
+    ["full_name", "text"],
+    ["is_active", "boolean"],
+    ["last_login_at", "timestamp with time zone"],
+    ["plan_id", "integer"],
+  ],
+  [["plan_id", "plans", "id"]],
+);
+const roles = table("roles", [
+  ["id", "integer"],
+  ["name", "text"],
+]);
+const userRoles = table(
+  "user_roles",
+  [
+    ["user_id", "integer"],
+    ["role_id", "integer"],
+  ],
+  [
+    ["user_id", "users", "id"],
+    ["role_id", "roles", "id"],
+  ],
+);
+const companies = table("companies", [
+  ["id", "uuid"],
+  ["title", "text"],
+]);
+const companyUser = table(
+  "company_user",
+  [
+    ["id", "bigint"],
+    ["user_id", "integer"],
+    ["company_id", "uuid"],
+  ],
+  [
+    ["user_id", "users", "id"],
+    ["company_id", "companies", "id"],
+  ],
+);
+const orders = table(
+  "orders",
+  [
+    ["id", "integer"],
+    ["user_id", "integer"],
+  ],
+  [["user_id", "users", "id"]],
+);
+const sessions = table(
+  "user_sessions",
+  [
+    ["id", "integer"],
+    ["user_id", "integer"],
+  ],
+  [["user_id", "users", "id"]],
+);
+const plans = table("plans", [
+  ["id", "integer"],
+  ["name", "text"],
+]);
+
+const all = [roles, userRoles, users, companies, companyUser, orders, sessions, plans];
+
+describe("detectAccessModel", () => {
+  it("finds the users table, its identity and status columns and access tables", () => {
+    const model = detectAccessModel(all);
+    expect(model?.users.name).toBe("users");
+    expect(model?.keyColumn).toBe("id");
+    expect(model?.identityColumns).toEqual(["email", "full_name"]);
+    expect(model?.statusColumns).toEqual(["is_active", "last_login_at"]);
+    expect(model?.deactivate).toEqual({ column: "is_active", value: "false" });
+    expect(model?.accessTables.map((access) => access.table.name)).toEqual([
+      "user_roles",
+      "company_user",
+    ]);
+    const [rolesAccess, companyAccess] = model?.accessTables ?? [];
+    expect(rolesAccess?.references.map((relation) => relation.target.name)).toEqual(["roles"]);
+    expect(rolesAccess?.references[0]?.labelColumn).toBe("name");
+    expect(companyAccess?.references[0]?.labelColumn).toBe("title");
+    // plans is not named like access, so a users.plan_id is not shown as access.
+    expect(model?.directReferences).toEqual([]);
+  });
+
+  it("prefers the table with an email column and shows direct role references", () => {
+    const members = table("members", [
+      ["id", "integer"],
+      ["nickname", "text"],
+    ]);
+    const accounts = table(
+      "accounts",
+      [
+        ["id", "uuid"],
+        ["e_mail", "citext"],
+        ["deleted_at", "timestamp without time zone"],
+        ["role_id", "integer"],
+      ],
+      [["role_id", "roles", "id"]],
+    );
+    const model = detectAccessModel([members, accounts, roles]);
+    expect(model?.users.name).toBe("accounts");
+    expect(model?.identityColumns).toEqual(["e_mail"]);
+    expect(model?.deactivate).toEqual({ column: "deleted_at", value: "now()" });
+    expect(model?.directReferences.map((relation) => relation.target.name)).toEqual(["roles"]);
+  });
+
+  it("returns null without a users-like table", () => {
+    expect(detectAccessModel([roles, plans, orders])).toBeNull();
+    expect(detectAccessModel([])).toBeNull();
+  });
+
+  it("splits camelCase and snake_case names", () => {
+    expect(nameTokens("userRoles")).toEqual(["user", "roles"]);
+    expect(nameTokens("tb_Usuario")).toEqual(["tb", "usuario"]);
+  });
+});
+
+describe("access SQL", () => {
+  const model = detectAccessModel(all);
+  if (model === null) throw new Error("model");
+  const [rolesAccess, companyAccess] = model.accessTables;
+  if (rolesAccess === undefined || companyAccess === undefined) throw new Error("access");
+
+  it("escapes literals and like wildcards", () => {
+    expect(sqlLiteral("o'hara")).toBe("'o''hara'");
+    expect(likePattern("50%_a\\b")).toBe("%50\\%\\_a\\\\b%");
+  });
+
+  it("searches identity columns case-insensitively", () => {
+    expect(searchUsersSql(model, " O'Hara% ")).toBe(
+      `SELECT * FROM "public"."users" WHERE "email"::text ILIKE '%O''Hara\\%%' ESCAPE '\\' OR "full_name"::text ILIKE '%O''Hara\\%%' ESCAPE '\\' ORDER BY "email" LIMIT 50`,
+    );
+    expect(searchUsersSql(model, "")).toBe(
+      `SELECT * FROM "public"."users" ORDER BY "email" LIMIT 50`,
+    );
+  });
+
+  it("joins access rows to the names of what they grant", () => {
+    expect(accessRowsSql(rolesAccess, "7")).toBe(
+      `SELECT a.*, r1."name" AS "roles.name" FROM "public"."user_roles" a LEFT JOIN "public"."roles" r1 ON r1."id" = a."role_id" WHERE a."user_id" = '7' LIMIT 100`,
+    );
+    const direct = detectAccessModel([
+      roles,
+      table("users", [["role_id", "integer"]], [["role_id", "roles", "id"]]),
+    ])?.directReferences[0];
+    expect(direct && directRowsSql(direct, "2")).toBe(
+      `SELECT * FROM "public"."roles" WHERE "id" = '2' LIMIT 100`,
+    );
+  });
+
+  it("builds revoke and deactivate templates", () => {
+    expect(
+      revokeSql(
+        rolesAccess,
+        new Map<string, string | null>([
+          ["user_id", "7"],
+          ["role_id", "3"],
+          ["roles.name", "admin"],
+        ]),
+      ),
+    ).toBe(`DELETE FROM "public"."user_roles" WHERE "user_id" = '7' AND "role_id" = '3';`);
+    expect(
+      revokeSql(
+        companyAccess,
+        new Map<string, string | null>([
+          ["id", "12"],
+          ["user_id", "7"],
+        ]),
+      ),
+    ).toBe(`DELETE FROM "public"."company_user" WHERE "id" = '12';`);
+    expect(deactivateSql(model, new Map([["id", "7"]]))).toBe(
+      `UPDATE "public"."users" SET "is_active" = false WHERE "id" = '7';`,
+    );
+    expect(deactivateSql(model, new Map([["id", null]]))).toBeNull();
+  });
+
+  it("turns result rows into records", () => {
+    const records = resultRecords({
+      _tag: "Rows",
+      columns: ["id", "email"],
+      rows: [["1", null]],
+      rowCount: 1,
+      truncated: false,
+      durationMs: 1,
+    });
+    expect(records[0]?.get("email")).toBeNull();
+    expect(resultRecords({ _tag: "Failed", message: "x" })).toEqual([]);
+  });
+});
+
+describe("statusTone", () => {
+  it("reads active flags and deletion timestamps", () => {
+    expect(statusTone("is_active", "true")).toBe("good");
+    expect(statusTone("is_active", "false")).toBe("bad");
+    expect(statusTone("blocked", "true")).toBe("bad");
+    expect(statusTone("deleted_at", null)).toBe("good");
+    expect(statusTone("deleted_at", "2026-01-01T00:00:00.000Z")).toBe("bad");
+    expect(statusTone("last_login_at", "2026-01-01")).toBe("neutral");
+  });
+});

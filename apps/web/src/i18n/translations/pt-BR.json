@@ -23677,5 +23677,34 @@
     ["count", "plural", { "one": [["count"], " linha"], "other": [["count"], " linhas"] }]
   ],
   "d40f8912aab37a4d": "Salvar consulta",
-  "2a71982070089269": "Rodar em todos os bancos"
+  "2a71982070089269": "Rodar em todos os bancos",
+  "256dd14aafd9022b": "A API da área de transferência não está disponível para copiar o SQL.",
+  "4bb6d9a995645497": "Falha ao copiar o SQL para a área de transferência.",
+  "eb59703011562c4d": "Copiar SQL que remove esta linha",
+  "bf8aa4766bc3624b": "Copiar SQL que desativa este usuário",
+  "f0578e109081ffe8": "Acesso",
+  "b59b7c0bb9510e24": "Nenhuma tabela de usuários encontrada",
+  "1159ac3c24f8c593": "Acesso procura uma tabela com nome como users, accounts, members, people ou customers, de preferência com uma coluna de e-mail, e tabelas que apontam para ela com nomes como roles, permissions, groups, memberships ou companies. Use o editor SQL para explorar este banco.",
+  "54f96ae441cfe92b": "Abrir o editor SQL",
+  "83d7a03e670e14f2": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " por ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "8e7d0fca9d3b0c79": "Pesquise para listar até 50 usuários. Uma pesquisa vazia lista os 50 primeiros.",
+  "438f8cd39b5d28c7": "Nenhum usuário corresponde a esta pesquisa.",
+  "57286f4733108671": "Escolha um usuário para ver os acessos dele.",
+  "3fcdb2a1fae8fe75": "Nenhuma tabela de acesso aponta para esta tabela de usuários.",
+  "6f10c9a07e7e9bf7": "Nenhuma linha para este usuário.",
+  "d8263eee1c43825d": "Copiar SQL de desativação",
+  "2ab068dce708767e": "Usuários e permissões",
+  "c2c5f08db72d615a": "somente leitura",
+  "9d844254d4e35d54": "E-mail, nome ou usuário",
+  "dae76bc94807a96d": "Pesquisar usuários"
 }

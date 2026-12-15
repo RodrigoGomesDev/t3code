@@ -51,10 +51,22 @@ export type DatabaseQueryResult = typeof DatabaseQueryResult.Type;
 export const DatabaseSchemaInput = Schema.Struct({ url: Schema.String });
 export type DatabaseSchemaInput = typeof DatabaseSchemaInput.Type;
 
+/** One column of a foreign key; a multi-column key is several entries with the same `name`. */
+export const DatabaseForeignKey = Schema.Struct({
+  name: Schema.String,
+  column: Schema.String,
+  refSchema: Schema.String,
+  refTable: Schema.String,
+  refColumn: Schema.String,
+});
+export type DatabaseForeignKey = typeof DatabaseForeignKey.Type;
+
 export const DatabaseTable = Schema.Struct({
   schema: Schema.String,
   name: Schema.String,
   columns: Schema.Array(Schema.Struct({ name: Schema.String, type: Schema.String })),
+  /** Missing from older servers. */
+  foreignKeys: Schema.optional(Schema.Array(DatabaseForeignKey)),
 });
 export type DatabaseTable = typeof DatabaseTable.Type;
 

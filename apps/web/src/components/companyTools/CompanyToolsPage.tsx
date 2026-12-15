@@ -16,6 +16,7 @@ import {
   RefreshCwIcon,
   SendIcon,
   ServerIcon,
+  UsersIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -42,6 +43,7 @@ import {
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { type ApiEndpoint, fillPath, parseOpenApi } from "./openApi";
 import { readStoredToken, writeStoredToken } from "./companyTools.logic";
+import { AccessView } from "./AccessView";
 import { DatabaseView } from "./DatabaseView";
 
 const AWS_SOURCE_LABEL = "AWS Secrets Manager";
@@ -49,7 +51,8 @@ const ENV_SOURCE_LABEL = ".env";
 
 type Selection =
   | { readonly kind: "api"; readonly repo: string }
-  | { readonly kind: "database"; readonly id: string };
+  | { readonly kind: "database"; readonly id: string }
+  | { readonly kind: "access" };
 
 export function CompanyToolsPage() {
   const gt = useGT();
@@ -266,6 +269,16 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
                 onClick={() => setSelection({ kind: "database", id: database.id })}
               />
             ))}
+            <span className="px-2 pt-3 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+              <T>Access</T>
+            </span>
+            <NavRow
+              icon={<UsersIcon />}
+              title={gt`Users and permissions`}
+              detail={environment?.readOnly ? gt`read-only` : ""}
+              active={selection?.kind === "access"}
+              onClick={() => setSelection({ kind: "access" })}
+            />
           </div>
         </ScrollArea>
         <div className="border-t p-2">
@@ -297,6 +310,16 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             readOnly={environment.readOnly}
             database={selectedDatabase}
             databases={environment.databases}
+          />
+        ) : selection?.kind === "access" && environment !== null ? (
+          <AccessView
+            key={environment.name}
+            environmentId={environmentId}
+            projectId={projectId}
+            envName={environment.name}
+            readOnly={environment.readOnly}
+            databases={environment.databases}
+            onOpenSql={(database) => setSelection({ kind: "database", id: database.id })}
           />
         ) : (
           <p className="m-auto p-6 text-center text-muted-foreground text-sm">

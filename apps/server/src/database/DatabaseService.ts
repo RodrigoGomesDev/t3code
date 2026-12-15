@@ -99,6 +99,70 @@ const SCHEMA_SQL = `
   ORDER BY c.table_schema, c.table_name, c.ordinal_position
 `;
 
+// pg_catalog rather than information_schema: its constraint views hide tables the user can only read.
+const FOREIGN_KEYS_SQL = `
+  SELECT ns.nspname AS "schema", cl.relname AS "table", con.conname AS "name",
+    a.attname AS "column", fns.nspname AS "refSchema", fcl.relname AS "refTable",
+    fa.attname AS "refColumn"
+  FROM pg_constraint con
+  JOIN pg_class cl ON cl.oid = con.conrelid
+  JOIN pg_namespace ns ON ns.oid = cl.relnamespace
+  JOIN pg_class fcl ON fcl.oid = con.confrelid
+  JOIN pg_namespace fns ON fns.oid = fcl.relnamespace
+  CROSS JOIN LATERAL unnest(con.conkey, con.confkey) WITH ORDINALITY AS k(attnum, refattnum, position)
+  JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum
+  JOIN pg_attribute fa ON fa.attrelid = con.confrelid AND fa.attnum = k.refattnum
+  WHERE con.contype = 'f'
+    AND ns.nspname NOT IN ('pg_catalog', 'information_schema')
+    AND ns.nspname NOT LIKE 'pg_toast%'
+  ORDER BY ns.nspname, cl.relname, con.conname, k.position
+`;
+
+export interface SchemaColumnRow {
+  readonly schema: string;
+  readonly table: string;
+  readonly column: string;
+  readonly type: string;
+}
+
+export interface SchemaForeignKeyRow {
+  readonly schema: string;
+  readonly table: string;
+  readonly name: string;
+  readonly column: string;
+  readonly refSchema: string;
+  readonly refTable: string;
+  readonly refColumn: string;
+}
+
+export const groupSchemaRows = (
+  columns: ReadonlyArray<SchemaColumnRow>,
+  foreignKeys: ReadonlyArray<SchemaForeignKeyRow>,
+): ReadonlyArray<DatabaseTable> => {
+  const tables = new Map<string, DatabaseTable>();
+  for (const row of columns) {
+    const key = `${row.schema}.${row.table}`;
+    const table = tables.get(key) ?? {
+      schema: row.schema,
+      name: row.table,
+      columns: [],
+      foreignKeys: [],
+    };
+    tables.set(key, {
+      ...table,
+      columns: [...table.columns, { name: row.column, type: row.type }],
+    });
+  }
+  for (const row of foreignKeys) {
+    const key = `${row.schema}.${row.table}`;
+    const table = tables.get(key);
+    if (table === undefined) continue;
+    const { schema: _schema, table: _table, ...foreignKey } = row;
+    tables.set(key, { ...table, foreignKeys: [...(table.foreignKeys ?? []), foreignKey] });
+  }
+  return [...tables.values()];
+};
+
 /** Opens a short-lived connection to the user's database for one operation. */
 const withClient = <A, E>(url: string, use: (client: PgClient.PgClient) => Effect.Effect<A, E>) =>
   PgClient.makeClient({
@@ -155,7 +219,11 @@ export const runDatabaseQuery = Effect.fn("DatabaseService.query")(function* (
 
 export const readDatabaseSchema = Effect.fn("DatabaseService.schema")(function* (url: string) {
   const result = yield* withClient(url, (client) =>
-    client.unsafe<{ schema: string; table: string; column: string; type: string }>(SCHEMA_SQL),
+    Effect.all([
+      client.unsafe<SchemaColumnRow>(SCHEMA_SQL),
+      // Relations are extra; a database that refuses the catalog query still lists its tables.
+      client.unsafe<SchemaForeignKeyRow>(FOREIGN_KEYS_SQL).pipe(Effect.orElseSucceed(() => [])),
+    ]),
   );
   if (result._tag === "Failure") return failure(result.failure);
   if (Option.isNone(result.success)) {
@@ -164,16 +232,8 @@ export const readDatabaseSchema = Effect.fn("DatabaseService.schema")(function* 
       message: "Reading the schema took longer than 30 seconds.",
     } as const;
   }
-  const tables = new Map<string, DatabaseTable>();
-  for (const row of result.success.value) {
-    const key = `${row.schema}.${row.table}`;
-    const table = tables.get(key) ?? { schema: row.schema, name: row.table, columns: [] };
-    tables.set(key, {
-      ...table,
-      columns: [...table.columns, { name: row.column, type: row.type }],
-    });
-  }
-  return { _tag: "Schema", tables: [...tables.values()] } as const;
+  const [columns, foreignKeys] = result.success.value;
+  return { _tag: "Schema", tables: groupSchemaRows(columns, foreignKeys) } as const;
 });
 
 const make = Effect.gen(function* () {
