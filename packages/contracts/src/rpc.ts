@@ -430,6 +430,14 @@ import {
   ServerUpsertKeybindingResult,
 } from "./server.ts";
 import {
+  HttpClientCollection,
+  HttpClientGetCollectionInput,
+  HttpClientSaveCollectionInput,
+  HttpClientSendInput,
+  HttpClientSendResult,
+  HttpClientStorageError,
+} from "./httpClient.ts";
+import {
   HostResourcesSnapshot,
   ResourceTelemetryHistory,
   ResourceTelemetryHistoryInput,
@@ -677,6 +685,9 @@ export const WS_METHODS = {
   serverGetResourceTelemetryHistory: "server.getResourceTelemetryHistory",
   serverRetryResourceTelemetry: "server.retryResourceTelemetry",
   serverCheckOtlpEndpoint: "server.checkOtlpEndpoint",
+  httpClientSend: "httpClient.send",
+  httpClientGetCollection: "httpClient.getCollection",
+  httpClientSaveCollection: "httpClient.saveCollection",
   serverListTextGeneratorModels: "server.listTextGeneratorModels",
   serverPrepareTriage: "server.prepareTriage",
   serverSignalProcess: "server.signalProcess",
@@ -1301,6 +1312,24 @@ const WsServerCheckOtlpEndpointRpc = Rpc.make(WS_METHODS.serverCheckOtlpEndpoint
   payload: OtlpEndpointCheckInput,
   success: OtlpEndpointCheckResult,
   error: EnvironmentAuthorizationError,
+});
+
+const WsHttpClientSendRpc = Rpc.make(WS_METHODS.httpClientSend, {
+  payload: HttpClientSendInput,
+  success: HttpClientSendResult,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsHttpClientGetCollectionRpc = Rpc.make(WS_METHODS.httpClientGetCollection, {
+  payload: HttpClientGetCollectionInput,
+  success: HttpClientCollection,
+  error: Schema.Union([HttpClientStorageError, EnvironmentAuthorizationError]),
+});
+
+const WsHttpClientSaveCollectionRpc = Rpc.make(WS_METHODS.httpClientSaveCollection, {
+  payload: HttpClientSaveCollectionInput,
+  success: Schema.Void,
+  error: Schema.Union([HttpClientStorageError, EnvironmentAuthorizationError]),
 });
 
 const WsServerListTextGeneratorModelsRpc = Rpc.make(WS_METHODS.serverListTextGeneratorModels, {
@@ -2790,6 +2819,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetResourceTelemetryHistoryRpc,
   WsServerRetryResourceTelemetryRpc,
   WsServerCheckOtlpEndpointRpc,
+  WsHttpClientSendRpc,
+  WsHttpClientGetCollectionRpc,
+  WsHttpClientSaveCollectionRpc,
   WsServerListTextGeneratorModelsRpc,
   WsServerPrepareTriageRpc,
   WsServerGetUsageSummaryRpc,

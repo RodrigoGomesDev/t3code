@@ -23575,5 +23575,27 @@
         "stopped": "Se dejó de buscar herramientas de T3"
       }
     ]
-  ]
+  ],
+  "08b25f31d9114bd8": "The server could not send this request.",
+  "26ded2c3b73a4efc": "Untitled request",
+  "d6b2a8d3b3e6b293": "Delete saved request",
+  "078709c1de10fb46": "Request name",
+  "c38b5c9f4e2956ef": "New request",
+  "551bae95700d6200": "Method",
+  "3fb47c93dd3aa1d4": "Request part",
+  "57a56d12abe6d54b": "Send this header",
+  "c8b048b057492312": "Header value",
+  "062c6f4ad71226d3": "GET requests are sent without a body.",
+  "049f7146664c7f86": "Request body",
+  "fe8e70c924ee7af4": "Response part",
+  "357647bd5c0d62ac": "You need permission to operate terminals on this environment to send HTTP requests.",
+  "71f87201b59c61a8": "Body",
+  "9861d30b9f824762": "Send a request to see the response here.",
+  "19e4debedb852df8": "Timed out",
+  "3698ef1870be20c6": "Request failed",
+  "7d77e0c7767739ec": "Response truncated to the first 2 MB.",
+  "9046e7f201d489e5": "Open HTTP client",
+  "b9d236cb007cbdb5": "The HTTP client is only available when a project is open.",
+  "7a6f957eb33d6529": "HTTP",
+  "1b40756f79edae24": "Send HTTP requests from this project's server and save them."
 }

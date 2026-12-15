@@ -65,6 +65,7 @@ import {
   AppWindowIcon,
   ArrowLeftIcon,
   BotIcon,
+  SendIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
@@ -1833,6 +1834,16 @@ function OpenCommandPaletteDialog(props: {
       icon: <BotIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(threadRef, "subagents");
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:open-http-client",
+      searchTerms: ["http", "request", "api", "rest", "insomnia", "postman", "curl", "panel"],
+      title: gt`Open HTTP client`,
+      icon: <SendIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(threadRef, "http");
       },
     });
   }

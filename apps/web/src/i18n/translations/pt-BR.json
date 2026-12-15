@@ -23584,5 +23584,27 @@
         "stopped": "Parou de pesquisar ferramentas do T3"
       }
     ]
-  ]
+  ],
+  "08b25f31d9114bd8": "O servidor não conseguiu enviar esta requisição.",
+  "26ded2c3b73a4efc": "Requisição sem nome",
+  "d6b2a8d3b3e6b293": "Excluir requisição salva",
+  "078709c1de10fb46": "Nome da requisição",
+  "c38b5c9f4e2956ef": "Nova requisição",
+  "551bae95700d6200": "Método",
+  "3fb47c93dd3aa1d4": "Parte da requisição",
+  "57a56d12abe6d54b": "Enviar este header",
+  "c8b048b057492312": "Valor do header",
+  "062c6f4ad71226d3": "Requisições GET são enviadas sem corpo.",
+  "049f7146664c7f86": "Corpo da requisição",
+  "fe8e70c924ee7af4": "Parte da resposta",
+  "357647bd5c0d62ac": "Você precisa de permissão para operar terminais neste ambiente para enviar requisições HTTP.",
+  "71f87201b59c61a8": "Corpo",
+  "9861d30b9f824762": "Envie uma requisição para ver a resposta aqui.",
+  "19e4debedb852df8": "Tempo esgotado",
+  "3698ef1870be20c6": "A requisição falhou",
+  "7d77e0c7767739ec": "Resposta cortada nos primeiros 2 MB.",
+  "9046e7f201d489e5": "Abrir cliente HTTP",
+  "b9d236cb007cbdb5": "O cliente HTTP só está disponível com um projeto aberto.",
+  "7a6f957eb33d6529": "HTTP",
+  "1b40756f79edae24": "Envie requisições HTTP pelo servidor deste projeto e salve-as."
 }

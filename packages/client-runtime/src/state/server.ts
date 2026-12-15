@@ -2665,6 +2665,22 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:check-otlp-endpoint",
       tag: WS_METHODS.serverCheckOtlpEndpoint,
     }),
+    httpClientSend: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:http-client:send",
+      tag: WS_METHODS.httpClientSend,
+    }),
+    httpClientGetCollection: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:http-client:get-collection",
+      tag: WS_METHODS.httpClientGetCollection,
+    }),
+    httpClientSaveCollection: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:http-client:save-collection",
+      tag: WS_METHODS.httpClientSaveCollection,
+      concurrency: {
+        mode: "latest",
+        key: ({ environmentId, input }) => `${environmentId}:${input.projectId}`,
+      },
+    }),
     checkSecretSource: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:check-secret-source",
       tag: WS_METHODS.serverCheckSecretSource,
