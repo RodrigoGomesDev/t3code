@@ -23688,5 +23688,15 @@
   "bdac32e8cfcd6199": "login",
   "1ac35a4ea7811ead": "deprecated",
   "909abb4f1fbd0695": "Parameters",
-  "eee1141761b24bba": "In"
+  "eee1141761b24bba": "In",
+  "63777dac38fc93f2": "Login failed",
+  "50ce4012645e3d83": "The login answered, but no token was found in its response.",
+  "7499d9313edcb5e0": ["Login failed: HTTP ", ["status"]],
+  "ae3cb5cbd80415c7": "Edit login",
+  "baf44f1a1fd9f7b5": "Login route",
+  "137fd2d652448099": "Login body",
+  "e4c33052ac3f3152": "Log in",
+  "ade541bd0cd2726f": "Kov sends this body to the login route and keeps the token it returns. It is saved on this machine only, and resent by itself when a request answers 401.",
+  "7e4cf124ede6e18d": "Save and log in",
+  "b3866d8a4adec68c": "Forget login"
 }

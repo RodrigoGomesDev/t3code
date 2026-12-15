@@ -23858,5 +23858,15 @@
   "bdac32e8cfcd6199": "login",
   "1ac35a4ea7811ead": "obsoleta",
   "909abb4f1fbd0695": "Parâmetros",
-  "eee1141761b24bba": "Onde"
+  "eee1141761b24bba": "Onde",
+  "63777dac38fc93f2": "Falha no login",
+  "50ce4012645e3d83": "O login respondeu, mas não veio nenhum token na resposta.",
+  "7499d9313edcb5e0": ["Falha no login: HTTP ", ["status"]],
+  "ae3cb5cbd80415c7": "Editar login",
+  "baf44f1a1fd9f7b5": "Rota de login",
+  "137fd2d652448099": "Corpo do login",
+  "e4c33052ac3f3152": "Entrar",
+  "ade541bd0cd2726f": "O Kov envia este corpo para a rota de login e guarda o token que ela devolver. Fica salvo só nesta máquina e é reenviado sozinho quando uma requisição responder 401.",
+  "7e4cf124ede6e18d": "Salvar e entrar",
+  "b3866d8a4adec68c": "Esquecer login"
 }

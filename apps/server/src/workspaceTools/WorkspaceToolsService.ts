@@ -98,6 +98,17 @@ const urlFromSecret = (secret: string) => {
   }
 };
 
+const API_URL_NAME = /(?:^|_)(?:API|BACKEND|SERVER|GATEWAY)(?:_BASE)?_(?:URL|URI|HOST)$/;
+
+/**
+ * API addresses an env file sets. Only plain http(s) URLs without credentials: these are shown to
+ * the client, unlike database settings.
+ */
+export const apiUrlsOf = (repo: string, env: Readonly<Record<string, string>>) =>
+  Object.entries(env)
+    .filter(([name, value]) => API_URL_NAME.test(name) && /^https?:\/\/[^\s@]+$/.test(value))
+    .map(([name, url]) => ({ repo, name, url: url.replace(/\/+$/, "") }));
+
 const make = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -287,11 +298,19 @@ const make = Effect.gen(function* () {
       const dirs = yield* repoDirectories(root);
       const repos = yield* Effect.forEach(dirs, repoInfo);
       const files = yield* environmentFiles(dirs);
-      const environments = new Map<string, { readOnly: boolean; databases: DatabaseSpec[] }>();
+      const environments = new Map<
+        string,
+        {
+          readOnly: boolean;
+          databases: DatabaseSpec[];
+          apiUrls: ReturnType<typeof apiUrlsOf>;
+        }
+      >();
       for (const [name, entries] of files) {
         environments.set(name, {
           readOnly: isReadOnlyEnvironment(name),
           databases: entries.flatMap(({ repo, env }) => databasesOf(repo, env)),
+          apiUrls: entries.flatMap(({ repo, env }) => apiUrlsOf(repo, env)),
         });
       }
       return { repos, environments };
@@ -321,10 +340,11 @@ const make = Effect.gen(function* () {
     const { repos, environments } = yield* scan(projectId);
     const list: WorkspaceEnvironment[] = [...environments.entries()]
       .toSorted(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-      .map(([name, { readOnly, databases }]) => ({
+      .map(([name, { readOnly, databases, apiUrls }]) => ({
         name,
         readOnly,
         databases: databases.map(({ resolve: _resolve, ...database }) => database),
+        apiUrls,
       }));
     return { repos, environments: list };
   });

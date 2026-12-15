@@ -129,3 +129,111 @@ export const lastToolsSearch = (
 /** The remembered environment when the project still has it, else the first one. */
 export const pickEnvironmentName = (preferred: string | null, names: ReadonlyArray<string>) =>
   preferred !== null && names.includes(preferred) ? preferred : (names[0] ?? null);
+
+/** A login route found in the OpenAPI document, like `POST /auth/login`. */
+export const findLoginEndpoint = <T extends { readonly method: string; readonly path: string }>(
+  endpoints: ReadonlyArray<T>,
+): T | undefined =>
+  endpoints.find(
+    (endpoint) =>
+      endpoint.method === "POST" &&
+      /(?:^|\/)(?:log-?in|sign-?in|authenticate|session|auth\/token|token)(?:\/|$)/i.test(
+        endpoint.path,
+      ) &&
+      !/refresh|logout|forgot|reset|register|sign-?up/i.test(endpoint.path),
+  );
+
+const TOKEN_FIELDS = ["access_token", "accessToken", "token", "jwt", "id_token", "idToken"];
+
+/** The token in a login response: a known field at the top or one level down, or a bare JWT. */
+export const extractToken = (body: string): string | null => {
+  const trimmed = body.trim();
+  if (/^[\w-]+\.[\w-]+\.[\w-]+$/.test(trimmed)) return trimmed;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return null;
+  }
+  const visit = (value: unknown, depth: number): string | null => {
+    if (typeof value !== "object" || value === null || Array.isArray(value) || depth > 2) {
+      return null;
+    }
+    const record = value as Record<string, unknown>;
+    for (const field of TOKEN_FIELDS) {
+      const candidate = record[field];
+      if (typeof candidate === "string" && candidate.trim() !== "") return candidate.trim();
+    }
+    for (const nested of Object.values(record)) {
+      const found = visit(nested, depth + 1);
+      if (found !== null) return found;
+    }
+    return null;
+  };
+  return visit(parsed, 0);
+};
+
+/** How to log in to one API in one environment: the route and the JSON body to send. */
+export interface ApiLogin {
+  readonly path: string;
+  readonly body: string;
+}
+
+const LOGIN_PREFIX = "kov:api-login:";
+const BASE_URL_PREFIX = "kov:api-base-url:";
+
+/** Login settings stay on this machine, next to the tokens they produce. */
+export const readApiLogin = (key: string): ApiLogin | null => {
+  try {
+    const parsed: unknown = JSON.parse(
+      globalThis.localStorage?.getItem(`${LOGIN_PREFIX}${key}`) ?? "null",
+    );
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const { path, body } = parsed as Record<string, unknown>;
+    return typeof path === "string" && typeof body === "string" ? { path, body } : null;
+  } catch {
+    return null;
+  }
+};
+
+export const writeApiLogin = (key: string, login: ApiLogin | null) => {
+  try {
+    if (login === null) globalThis.localStorage?.removeItem(`${LOGIN_PREFIX}${key}`);
+    else globalThis.localStorage?.setItem(`${LOGIN_PREFIX}${key}`, JSON.stringify(login));
+  } catch {
+    // Storage can be blocked; the login then lasts for this view only.
+  }
+};
+
+export const readBaseUrl = (key: string) => {
+  try {
+    return globalThis.localStorage?.getItem(`${BASE_URL_PREFIX}${key}`) ?? null;
+  } catch {
+    return null;
+  }
+};
+
+export const writeBaseUrl = (key: string, value: string) => {
+  try {
+    if (value.trim() === "") globalThis.localStorage?.removeItem(`${BASE_URL_PREFIX}${key}`);
+    else globalThis.localStorage?.setItem(`${BASE_URL_PREFIX}${key}`, value.trim());
+  } catch {
+    // Storage can be blocked; the URL then lasts for this view only.
+  }
+};
+
+/**
+ * The base URL an API view opens with: what was typed there before, else the repo's dev server
+ * locally, else the only API address the environment's env files name.
+ */
+export const initialBaseUrl = (input: {
+  readonly stored: string | null;
+  readonly envName: string;
+  readonly localUrl: string | null;
+  readonly suggestions: ReadonlyArray<string>;
+}) => {
+  if (input.stored !== null && input.stored !== "") return input.stored;
+  if (input.envName === "local" && input.localUrl !== null) return input.localUrl;
+  const distinct = [...new Set(input.suggestions)];
+  return distinct.length === 1 ? (distinct[0] ?? "") : "";
+};

@@ -3,7 +3,10 @@ import { describe, expect, it } from "vite-plus/test";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 
 import {
+  extractToken,
+  findLoginEndpoint,
   HISTORY_LIMIT,
+  initialBaseUrl,
   lastToolsSearch,
   pickEnvironmentName,
   pushHistory,
@@ -61,5 +64,43 @@ describe("last opened project", () => {
     expect(pickEnvironmentName("staging", ["local", "staging"])).toBe("staging");
     expect(pickEnvironmentName("gone", ["local", "staging"])).toBe("local");
     expect(pickEnvironmentName(null, [])).toBeNull();
+  });
+});
+
+describe("api login", () => {
+  it("finds the login route and skips refresh or sign-up routes", () => {
+    const endpoints = [
+      { method: "POST", path: "/auth/refresh" },
+      { method: "POST", path: "/auth/register" },
+      { method: "GET", path: "/auth/login" },
+      { method: "POST", path: "/v1/auth/login" },
+    ];
+    expect(findLoginEndpoint(endpoints)?.path).toBe("/v1/auth/login");
+    expect(findLoginEndpoint([{ method: "POST", path: "/oauth/token" }])?.path).toBe(
+      "/oauth/token",
+    );
+    expect(findLoginEndpoint([{ method: "POST", path: "/users" }])).toBeUndefined();
+  });
+
+  it("extracts the token from common response shapes", () => {
+    expect(extractToken('{"accessToken":"a"}')).toBe("a");
+    expect(extractToken('{"data":{"access_token":"b"}}')).toBe("b");
+    expect(extractToken("aaa.bbb.ccc")).toBe("aaa.bbb.ccc");
+    expect(extractToken('{"user":{"id":1}}')).toBeNull();
+    expect(extractToken("<html>")).toBeNull();
+  });
+
+  it("opens with the stored URL, the dev server or the only suggestion", () => {
+    const base = { envName: "staging", localUrl: "http://localhost:3000", suggestions: [] };
+    expect(initialBaseUrl({ ...base, stored: "https://typed" })).toBe("https://typed");
+    expect(initialBaseUrl({ ...base, stored: null, envName: "local" })).toBe(
+      "http://localhost:3000",
+    );
+    expect(initialBaseUrl({ ...base, stored: null, suggestions: ["https://a", "https://a"] })).toBe(
+      "https://a",
+    );
+    expect(initialBaseUrl({ ...base, stored: null, suggestions: ["https://a", "https://b"] })).toBe(
+      "",
+    );
   });
 });

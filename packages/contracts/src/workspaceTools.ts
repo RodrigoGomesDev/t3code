@@ -36,12 +36,22 @@ export const WorkspaceDatabase = Schema.Struct({
 });
 export type WorkspaceDatabase = typeof WorkspaceDatabase.Type;
 
+/** An API address some repo's env file sets, like a frontend's `NEXT_PUBLIC_API_URL`. */
+export const WorkspaceApiUrl = Schema.Struct({
+  repo: Schema.String,
+  name: Schema.String,
+  url: Schema.String,
+});
+export type WorkspaceApiUrl = typeof WorkspaceApiUrl.Type;
+
 export const WorkspaceEnvironment = Schema.Struct({
   /** `local` for a repo's plain `.env`, otherwise the suffix of `.env.<name>`. */
   name: Schema.String,
   /** Production-like environments only ever run read-only queries. */
   readOnly: Schema.Boolean,
   databases: Schema.Array(WorkspaceDatabase),
+  /** Missing from older servers. */
+  apiUrls: Schema.optional(Schema.Array(WorkspaceApiUrl)),
 });
 export type WorkspaceEnvironment = typeof WorkspaceEnvironment.Type;
 

@@ -4,6 +4,7 @@ import type {
   HttpClientSendResult,
   ProjectId,
   WorkspaceDiscovery,
+  WorkspaceApiUrl,
   WorkspaceRepo,
 } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
@@ -14,10 +15,12 @@ import {
   DatabaseIcon,
   FileTextIcon,
   InfoIcon,
+  KeyRoundIcon,
   LockIcon,
   RefreshCwIcon,
   SendIcon,
   ServerIcon,
+  SettingsIcon,
   UsersIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -49,7 +52,15 @@ import { ApiContractView } from "./ApiContractView";
 import {
   pickEnvironmentName,
   readLastToolsProject,
+  type ApiLogin,
+  extractToken,
+  findLoginEndpoint,
+  initialBaseUrl,
+  readApiLogin,
+  readBaseUrl,
   readStoredToken,
+  writeApiLogin,
+  writeBaseUrl,
   writeLastToolsProject,
   writeStoredToken,
 } from "./companyTools.logic";
@@ -342,6 +353,7 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             projectId={projectId}
             envName={envName}
             repo={selectedRepo}
+            apiUrls={environment?.apiUrls ?? []}
           />
         ) : selectedDatabase !== undefined && environment !== null ? (
           <DatabaseView
@@ -454,15 +466,27 @@ function ApiView(props: {
   projectId: ProjectId;
   envName: string;
   repo: WorkspaceRepo;
+  apiUrls: ReadonlyArray<WorkspaceApiUrl>;
 }) {
   const gt = useGT();
   const { environmentId } = props;
   const send = useAtomCommand(serverEnvironment.httpClientSend);
   const tokenKey = `${props.projectId}:${props.envName}:${props.repo.name}`;
-  const [baseUrl, setBaseUrl] = useState(
-    props.envName === "local" ? (props.repo.localUrl ?? "") : "",
+  const suggestions = [...new Set(props.apiUrls.map((item) => item.url))];
+  const [baseUrl, setBaseUrl] = useState(() =>
+    initialBaseUrl({
+      stored: readBaseUrl(tokenKey),
+      envName: props.envName,
+      localUrl: props.repo.localUrl,
+      suggestions,
+    }),
   );
   const [token, setToken] = useState(() => readStoredToken(tokenKey));
+  const [login, setLogin] = useState<ApiLogin | null>(() => readApiLogin(tokenKey));
+  // The login form being edited; null while it is closed.
+  const [loginDraft, setLoginDraft] = useState<ApiLogin | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [endpoints, setEndpoints] = useState<ReadonlyArray<ApiEndpoint> | null>(null);
   const [specText, setSpecText] = useState<string | null>(null);
   const [specError, setSpecError] = useState<string | null>(null);
@@ -531,9 +555,89 @@ function ApiView(props: {
     setResult(null);
   };
 
+  const loginFailedMessage = gt`Login failed`;
+  const noTokenMessage = gt`The login answered, but no token was found in its response.`;
+
+  /** Logs in with `config` and returns the new token, or null after showing why it failed. */
+  const logIn = async (config: ApiLogin): Promise<string | null> => {
+    if (baseUrl.trim() === "") return null;
+    setLoggingIn(true);
+    setLoginError(null);
+    const response = await send({
+      environmentId,
+      input: {
+        request: {
+          method: "POST",
+          url: `${baseUrl.replace(/\/+$/, "")}${config.path}`,
+          headers: [{ name: "Content-Type", value: "application/json", enabled: true }],
+          body: config.body,
+        },
+      },
+    });
+    setLoggingIn(false);
+    if (response._tag !== "Success" || response.value._tag === "Failed") {
+      setLoginError(loginFailedMessage);
+      return null;
+    }
+    if (response.value.status >= 400) {
+      const status = response.value.status;
+      setLoginError(gt`Login failed: HTTP ${{ status }}`);
+      return null;
+    }
+    const found = extractToken(response.value.body);
+    if (found === null) {
+      setLoginError(noTokenMessage);
+      return null;
+    }
+    setToken(found);
+    writeStoredToken(tokenKey, found);
+    return found;
+  };
+
+  const openLoginForm = () => {
+    const detected = findLoginEndpoint(endpoints ?? []);
+    setLoginError(null);
+    setLoginDraft(
+      login ?? {
+        path: detected?.path ?? "/auth/login",
+        body: detected?.bodyExample || '{\n  "email": "",\n  "password": ""\n}',
+      },
+    );
+  };
+
+  const saveLoginAndLogIn = async () => {
+    if (loginDraft === null) return;
+    setLogin(loginDraft);
+    writeApiLogin(tokenKey, loginDraft);
+    if ((await logIn(loginDraft)) !== null) setLoginDraft(null);
+  };
+
   const run = async () => {
     if (baseUrl.trim() === "" || path === "" || sending) return;
     setSending(true);
+    const first = await sendRequest(token);
+    // An expired token: log in again with the saved login and send once more.
+    if (first._tag === "Success" && first.value._tag !== "Failed" && first.value.status === 401) {
+      const fresh = login === null ? null : await logIn(login);
+      if (fresh !== null) {
+        finish(await sendRequest(fresh), fresh);
+        return;
+      }
+    }
+    finish(first, token);
+  };
+
+  const finish = (response: Awaited<ReturnType<typeof sendRequest>>, usedToken: string) => {
+    setSending(false);
+    setSent({ method, path, body, baseUrl, sentToken: usedToken.trim() !== "" });
+    setResult(
+      response._tag === "Success"
+        ? response.value
+        : { _tag: "Failed", message: gt`The server could not send this request.`, timedOut: false },
+    );
+  };
+
+  const sendRequest = (token: string) => {
     const headers = [
       { name: "Content-Type", value: "application/json", enabled: body.trim() !== "" },
       {
@@ -542,19 +646,12 @@ function ApiView(props: {
         enabled: token.trim() !== "",
       },
     ];
-    const response = await send({
+    return send({
       environmentId,
       input: {
         request: { method, url: `${baseUrl.replace(/\/+$/, "")}${path}`, headers, body },
       },
     });
-    setSending(false);
-    setSent({ method, path, body, baseUrl, sentToken: token.trim() !== "" });
-    setResult(
-      response._tag === "Success"
-        ? response.value
-        : { _tag: "Failed", message: gt`The server could not send this request.`, timedOut: false },
-    );
   };
 
   const contract = specText === null ? null : parseContract(specText);
@@ -575,25 +672,111 @@ function ApiView(props: {
             <Input
               size="sm"
               value={baseUrl}
+              list={suggestions.length > 0 ? `api-urls-${props.repo.name}` : undefined}
               placeholder={gt`Base URL of this environment`}
               aria-label={gt`Base URL`}
-              onChange={(event) => setBaseUrl(event.target.value)}
+              onChange={(event) => {
+                setBaseUrl(event.target.value);
+                writeBaseUrl(tokenKey, event.target.value);
+              }}
             />
+            {suggestions.length > 0 ? (
+              <datalist id={`api-urls-${props.repo.name}`}>
+                {suggestions.map((url) => (
+                  <option key={url} value={url} />
+                ))}
+              </datalist>
+            ) : null}
             <Button size="icon-xs" variant="ghost" aria-label={gt`Load routes`} onClick={loadSpec}>
               <RefreshCwIcon />
             </Button>
           </div>
-          <Input
-            size="sm"
-            type="password"
-            value={token}
-            placeholder={gt`Token (sent as Bearer)`}
-            aria-label={gt`Token`}
-            onChange={(event) => {
-              setToken(event.target.value);
-              writeStoredToken(tokenKey, event.target.value);
-            }}
-          />
+          <div className="flex items-center gap-1.5">
+            <Input
+              size="sm"
+              type="password"
+              value={token}
+              placeholder={gt`Token (sent as Bearer)`}
+              aria-label={gt`Token`}
+              onChange={(event) => {
+                setToken(event.target.value);
+                writeStoredToken(tokenKey, event.target.value);
+              }}
+            />
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={loggingIn || baseUrl.trim() === ""}
+              onClick={() => (login === null ? openLoginForm() : void logIn(login))}
+            >
+              {loggingIn ? <Spinner /> : <KeyRoundIcon />}
+              <T>Log in</T>
+            </Button>
+            {login !== null ? (
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label={gt`Edit login`}
+                onClick={openLoginForm}
+              >
+                <SettingsIcon />
+              </Button>
+            ) : null}
+          </div>
+          {loginDraft !== null ? (
+            <form
+              className="flex flex-col gap-1.5 rounded-md border p-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveLoginAndLogIn();
+              }}
+            >
+              <span className="text-muted-foreground text-xs">
+                <T>
+                  Kov sends this body to the login route and keeps the token it returns. It is saved
+                  on this machine only, and resent by itself when a request answers 401.
+                </T>
+              </span>
+              <Input
+                size="sm"
+                value={loginDraft.path}
+                aria-label={gt`Login route`}
+                onChange={(event) => setLoginDraft({ ...loginDraft, path: event.target.value })}
+              />
+              <Textarea
+                size="sm"
+                rows={4}
+                value={loginDraft.body}
+                aria-label={gt`Login body`}
+                onChange={(event) => setLoginDraft({ ...loginDraft, body: event.target.value })}
+              />
+              <div className="flex items-center gap-1.5">
+                <Button size="xs" type="submit" disabled={loggingIn}>
+                  <T>Save and log in</T>
+                </Button>
+                <Button size="xs" variant="ghost" onClick={() => setLoginDraft(null)}>
+                  <T>Cancel</T>
+                </Button>
+                {login !== null ? (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="ml-auto"
+                    onClick={() => {
+                      setLogin(null);
+                      writeApiLogin(tokenKey, null);
+                      setLoginDraft(null);
+                    }}
+                  >
+                    <T>Forget login</T>
+                  </Button>
+                ) : null}
+              </div>
+            </form>
+          ) : null}
+          {loginError !== null ? (
+            <span className="text-destructive-foreground text-xs">{loginError}</span>
+          ) : null}
           <Input
             size="sm"
             value={filter}

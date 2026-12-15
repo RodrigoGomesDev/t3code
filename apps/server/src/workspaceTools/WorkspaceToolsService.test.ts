@@ -72,6 +72,10 @@ const fixture = Effect.gen(function* () {
     "web/package.json",
     '{"scripts":{"dev":"next dev -p 3001"},"dependencies":{"next":"14"}}',
   );
+  yield* write(
+    "web/.env.production",
+    "NEXT_PUBLIC_API_URL=https://api.example.test/\nNEXT_PUBLIC_SENTRY_URL=https://sentry.example.test\nBACKEND_URL=https://me:pw@internal.test\n",
+  );
   yield* write("notes/readme.md", "not a repo");
   return root;
 });
@@ -125,7 +129,12 @@ describe("WorkspaceToolsService", () => {
           { name: "production", readOnly: true, databases: ["api:aws-secret"] },
         ],
       );
+      assert.deepStrictEqual(
+        discovery.environments.map((environment) => environment.apiUrls),
+        [[], [{ repo: "web", name: "NEXT_PUBLIC_API_URL", url: "https://api.example.test" }]],
+      );
       assert.notInclude(JSON.stringify(discovery), "p@ss");
+      assert.notInclude(JSON.stringify(discovery), "me:pw");
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
