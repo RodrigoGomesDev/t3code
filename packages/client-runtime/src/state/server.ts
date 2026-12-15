@@ -2693,6 +2693,18 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:workspace-tools:schema",
       tag: WS_METHODS.workspaceToolsSchema,
     }),
+    workspaceToolsGetSavedQueries: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:workspace-tools:get-saved-queries",
+      tag: WS_METHODS.workspaceToolsGetSavedQueries,
+    }),
+    workspaceToolsSaveSavedQueries: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:workspace-tools:save-saved-queries",
+      tag: WS_METHODS.workspaceToolsSaveSavedQueries,
+      concurrency: {
+        mode: "latest",
+        key: ({ environmentId, input }) => `${environmentId}:${input.projectId}`,
+      },
+    }),
     databaseQuery: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:database:query",
       tag: WS_METHODS.databaseQuery,

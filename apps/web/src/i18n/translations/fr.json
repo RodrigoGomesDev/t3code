@@ -23756,5 +23756,25 @@
   "2d92b9165bd055ab": "Could not reach this database.",
   "bfe2aa99e7c39c08": "Open tools (APIs and databases)",
   "c6a3435e9109bca1": "Write mode",
-  "39aa2bf04a89adff": "Allow writes"
+  "39aa2bf04a89adff": "Allow writes",
+  "1c01b2d67fbd2dcd": "Delete saved query",
+  "1e850b13fa5eae43": "Saved",
+  "1634284963571239": "History",
+  "2833ffa1c1070dc9": "No saved queries yet. Write one and press Save; it works on every database and environment of this project.",
+  "09678c829321a5c5": "Queries you run on this database show up here.",
+  "e8d3706d6c3646a5": ["Read-only on every database of ", { "i": 1, "v": "v" }, "."],
+  "1168d0b54232a485": "Failed",
+  "de43cb219b4a0446": "Copied to the clipboard",
+  "72b46deae126dd47": "Could not copy to the clipboard",
+  "18ee730a8e219817": "Copy CSV",
+  "35e6a3f0a96bd8eb": "Copy Markdown",
+  "ac412f882fb14e29": "Copy JSON",
+  "72601237d4cf44f7": "Download CSV",
+  "3b02d29327f9ce4c": "Side list",
+  "a708230e802b87fa": "Query name",
+  "41e55266d9ff50cc": [
+    ["count", "plural", { "one": [["count"], " row"], "other": [["count"], " rows"] }]
+  ],
+  "d40f8912aab37a4d": "Save query",
+  "2a71982070089269": "Run on all databases"
 }

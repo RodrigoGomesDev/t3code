@@ -1,0 +1,458 @@
+import type {
+  DatabaseQueryResult,
+  DatabaseTable,
+  EnvironmentId,
+  ProjectId,
+  WorkspaceDatabase,
+  WorkspaceSavedQueryList,
+} from "@t3tools/contracts";
+import { part, plural, T, useGT, Var } from "gt-react";
+import {
+  BookmarkPlusIcon,
+  DatabaseIcon,
+  LayersIcon,
+  LockIcon,
+  PlayIcon,
+  RefreshCwIcon,
+  Trash2Icon,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { serverEnvironment } from "~/state/server";
+import { useAtomCommand } from "~/state/use-atom-command";
+
+import { previewQuery } from "../database/databasePanel.logic";
+import { DatabaseResult, DatabaseTableList } from "../database/DatabasePanel";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { ScrollArea } from "../ui/scroll-area";
+import { Spinner } from "../ui/spinner";
+import { Textarea } from "../ui/textarea";
+import { Toggle, ToggleGroup } from "../ui/toggle-group";
+import {
+  newSavedQueryId,
+  pushHistory,
+  readHistory,
+  saveQuery,
+  sqlPreview,
+  writeHistory,
+} from "./companyTools.logic";
+
+type SidePane = "tables" | "saved" | "history";
+
+interface AllEntry {
+  readonly database: WorkspaceDatabase;
+  readonly result: DatabaseQueryResult | null;
+}
+
+type Output =
+  | { readonly kind: "single"; readonly result: DatabaseQueryResult | null }
+  | { readonly kind: "all"; readonly entries: ReadonlyArray<AllEntry> };
+
+export function DatabaseView(props: {
+  environmentId: EnvironmentId;
+  projectId: ProjectId;
+  envName: string;
+  readOnly: boolean;
+  database: WorkspaceDatabase;
+  /** Every database of the selected environment, for running one query on all of them. */
+  databases: ReadonlyArray<WorkspaceDatabase>;
+}) {
+  const gt = useGT();
+  const { environmentId, projectId } = props;
+  const ref = { projectId, environment: props.envName, databaseId: props.database.id };
+  const historyKey = `${projectId}:${props.database.id}`;
+  const readSchema = useAtomCommand(serverEnvironment.workspaceToolsSchema);
+  const runQuery = useAtomCommand(serverEnvironment.workspaceToolsQuery);
+  const getSavedQueries = useAtomCommand(serverEnvironment.workspaceToolsGetSavedQueries);
+  const saveSavedQueries = useAtomCommand(serverEnvironment.workspaceToolsSaveSavedQueries, {
+    reportFailure: true,
+  });
+  const [pane, setPane] = useState<SidePane>("tables");
+  const [tables, setTables] = useState<ReadonlyArray<DatabaseTable> | null>(null);
+  const [schemaError, setSchemaError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<WorkspaceSavedQueryList>({ queries: [] });
+  const [history, setHistory] = useState(() => readHistory(historyKey));
+  const [savingName, setSavingName] = useState<string | null>(null);
+  const [sql, setSql] = useState("select now();");
+  const [allowWrites, setAllowWrites] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [output, setOutput] = useState<Output>({ kind: "single", result: null });
+  // Only the latest run may write its results; an older one finishing late is dropped.
+  const runToken = useRef(0);
+  const failedMessage = gt`The server could not run this query.`;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads the project's saved queries from the server.
+  useEffect(() => {
+    let cancelled = false;
+    void getSavedQueries({ environmentId, input: { projectId } }).then((response) => {
+      if (!cancelled && response._tag === "Success") setSaved(response.value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [environmentId, projectId, getSavedQueries]);
+
+  const loadTables = async () => {
+    setTables(null);
+    setSchemaError(null);
+    const response = await readSchema({ environmentId, input: ref });
+    if (response._tag !== "Success") {
+      setSchemaError(gt`Could not reach this database.`);
+      return;
+    }
+    if (response.value._tag === "Failed") setSchemaError(response.value.message);
+    else setTables(response.value.tables);
+  };
+
+  const remember = (text: string) => {
+    const next = pushHistory(history, text);
+    setHistory(next);
+    writeHistory(historyKey, next);
+  };
+
+  const run = async (text: string) => {
+    if (text.trim() === "" || running) return;
+    remember(text);
+    const token = ++runToken.current;
+    setRunning(true);
+    setOutput({ kind: "single", result: null });
+    const response = await runQuery({
+      environmentId,
+      input: { ...ref, sql: text, allowWrites: allowWrites && !props.readOnly },
+    });
+    if (token !== runToken.current) return;
+    setRunning(false);
+    setOutput({
+      kind: "single",
+      result:
+        response._tag === "Success" ? response.value : { _tag: "Failed", message: failedMessage },
+    });
+  };
+
+  const runOnAll = async (text: string) => {
+    if (text.trim() === "" || running || props.databases.length === 0) return;
+    remember(text);
+    const token = ++runToken.current;
+    setRunning(true);
+    setOutput({
+      kind: "all",
+      entries: props.databases.map((database) => ({ database, result: null })),
+    });
+    await Promise.all(
+      props.databases.map(async (database) => {
+        const response = await runQuery({
+          environmentId,
+          // Always read-only: one query fanned out to every database must never write.
+          input: {
+            projectId,
+            environment: props.envName,
+            databaseId: database.id,
+            sql: text,
+            allowWrites: false,
+          },
+        });
+        if (token !== runToken.current) return;
+        const result: DatabaseQueryResult =
+          response._tag === "Success" ? response.value : { _tag: "Failed", message: failedMessage };
+        setOutput((current) =>
+          current.kind === "all"
+            ? {
+                kind: "all",
+                entries: current.entries.map((entry) =>
+                  entry.database.id === database.id ? { database, result } : entry,
+                ),
+              }
+            : current,
+        );
+      }),
+    );
+    if (token === runToken.current) setRunning(false);
+  };
+
+  const persistSaved = (next: WorkspaceSavedQueryList) => {
+    setSaved(next);
+    void saveSavedQueries({ environmentId, input: { projectId, list: next } });
+  };
+
+  const commitSave = () => {
+    const name = savingName?.trim() ?? "";
+    if (name === "" || sql.trim() === "") return;
+    persistSaved(saveQuery(saved, { id: newSavedQueryId(Date.now()), name, sql }));
+    setSavingName(null);
+  };
+
+  const startSave = () => {
+    setSavingName(saved.queries.find((query) => query.sql === sql)?.name ?? "");
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 w-72 shrink-0 flex-col border-r">
+        <div className="flex items-center gap-1 border-b px-2 py-1.5">
+          <ToggleGroup
+            aria-label={gt`Side list`}
+            value={[pane]}
+            onValueChange={(next) => {
+              const value = next[0];
+              if (value === "tables" || value === "saved" || value === "history") setPane(value);
+            }}
+          >
+            <Toggle value="tables">
+              <T>Tables</T>
+            </Toggle>
+            <Toggle value="saved">
+              <T>Saved</T>
+            </Toggle>
+            <Toggle value="history">
+              <T>History</T>
+            </Toggle>
+          </ToggleGroup>
+          {pane === "tables" ? (
+            <Button
+              size="icon-xs"
+              variant="ghost-muted"
+              className="ml-auto"
+              aria-label={gt`Reload tables`}
+              onClick={() => void loadTables()}
+            >
+              <RefreshCwIcon />
+            </Button>
+          ) : null}
+        </div>
+        {pane === "tables" ? (
+          <DatabaseTableList
+            tables={tables}
+            error={schemaError}
+            onLoad={() => void loadTables()}
+            onOpen={(table) => {
+              const text = previewQuery(table);
+              setSql(text);
+              void run(text);
+            }}
+          />
+        ) : pane === "saved" ? (
+          <ScrollArea className="min-h-0 flex-1">
+            {saved.queries.length === 0 ? (
+              <p className="p-3 text-muted-foreground text-xs">
+                <T>
+                  No saved queries yet. Write one and press Save; it works on every database and
+                  environment of this project.
+                </T>
+              </p>
+            ) : (
+              <ul className="flex flex-col p-1">
+                {saved.queries.map((query) => (
+                  <li key={query.id} className="group flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setSql(query.sql)}
+                      className="flex min-w-0 flex-1 flex-col rounded-md px-2 py-1 text-left hover:bg-accent"
+                    >
+                      <span className="truncate text-sm">{query.name}</span>
+                      <span className="truncate font-mono text-muted-foreground text-xs">
+                        {sqlPreview(query.sql)}
+                      </span>
+                    </button>
+                    <Button
+                      size="icon-xs"
+                      variant="ghost-destructive"
+                      aria-label={gt`Delete saved query`}
+                      onClick={() =>
+                        persistSaved({
+                          queries: saved.queries.filter((item) => item.id !== query.id),
+                        })
+                      }
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ScrollArea>
+        ) : (
+          <ScrollArea className="min-h-0 flex-1">
+            {history.length === 0 ? (
+              <p className="p-3 text-muted-foreground text-xs">
+                <T>Queries you run on this database show up here.</T>
+              </p>
+            ) : (
+              <ul className="flex flex-col p-1">
+                {history.map((text) => (
+                  <li key={text}>
+                    <button
+                      type="button"
+                      onClick={() => setSql(text)}
+                      className="line-clamp-3 w-full whitespace-pre-wrap break-all rounded-md px-2 py-1 text-left font-mono text-xs hover:bg-accent"
+                    >
+                      {text}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ScrollArea>
+        )}
+      </div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <form
+          className="flex shrink-0 flex-col gap-1.5 border-b p-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(sql);
+          }}
+        >
+          <Textarea
+            size="sm"
+            rows={5}
+            value={sql}
+            aria-label={gt`SQL query`}
+            onChange={(event) => setSql(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                void run(sql);
+              }
+            }}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            {props.readOnly ? (
+              <span className="flex items-center gap-1 text-muted-foreground text-xs">
+                <LockIcon className="size-3" />
+                <T>Read-only</T>
+              </span>
+            ) : (
+              <ToggleGroup
+                aria-label={gt`Write mode`}
+                value={[allowWrites ? "write" : "read"]}
+                onValueChange={(next) => setAllowWrites(next[0] === "write")}
+              >
+                <Toggle value="read">
+                  <T>Read-only</T>
+                </Toggle>
+                <Toggle value="write">
+                  <T>Allow writes</T>
+                </Toggle>
+              </ToggleGroup>
+            )}
+            <div className="ml-auto flex items-center gap-1.5">
+              {savingName !== null ? (
+                <>
+                  <Input
+                    size="sm"
+                    autoFocus
+                    className="w-48"
+                    value={savingName}
+                    placeholder={gt`Query name`}
+                    aria-label={gt`Query name`}
+                    onChange={(event) => setSavingName(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        commitSave();
+                      } else if (event.key === "Escape") {
+                        event.preventDefault();
+                        setSavingName(null);
+                      }
+                    }}
+                  />
+                  <Button
+                    size="xs"
+                    disabled={savingName.trim() === "" || sql.trim() === ""}
+                    onClick={commitSave}
+                  >
+                    <T>Save</T>
+                  </Button>
+                  <Button size="xs" variant="ghost" onClick={() => setSavingName(null)}>
+                    <T>Cancel</T>
+                  </Button>
+                </>
+              ) : (
+                <Button size="xs" variant="ghost" disabled={sql.trim() === ""} onClick={startSave}>
+                  <BookmarkPlusIcon />
+                  <T>Save query</T>
+                </Button>
+              )}
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={running || props.databases.length === 0}
+                onClick={() => void runOnAll(sql)}
+              >
+                <LayersIcon />
+                <T>Run on all databases</T>
+              </Button>
+              <Button size="xs" type="submit" disabled={running}>
+                {running ? <Spinner /> : <PlayIcon />}
+                <T>Run</T>
+              </Button>
+            </div>
+          </div>
+        </form>
+        {output.kind === "single" ? (
+          <DatabaseResult
+            result={output.result}
+            running={running}
+            exportName={`${props.database.label}-${props.envName}`}
+          />
+        ) : (
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="flex flex-col">
+              <p className="flex items-center gap-1 border-b px-3 py-1.5 text-muted-foreground text-xs">
+                <LockIcon className="size-3" />
+                <T>
+                  Read-only on every database of <Var>{props.envName}</Var>.
+                </T>
+              </p>
+              {output.entries.map((entry) => (
+                <AllDatabasesEntry key={entry.database.id} entry={entry} envName={props.envName} />
+              ))}
+            </div>
+          </ScrollArea>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function RowSummary(props: { count: number; durationMs: number }) {
+  const gt = useGT();
+  const { count } = props;
+  return (
+    <>
+      {gt`${plural({ count }, { one: part`${{ count }} row`, other: part`${{ count }} rows` })}`} ·{" "}
+      {props.durationMs} ms
+    </>
+  );
+}
+
+function AllDatabasesEntry(props: { entry: AllEntry; envName: string }) {
+  const { database, result } = props.entry;
+  return (
+    <section className="flex max-h-96 flex-col border-b">
+      <div className="flex shrink-0 items-center gap-2 border-b bg-muted/40 px-3 py-1.5">
+        <DatabaseIcon className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="truncate font-medium text-sm">{database.label}</span>
+        <span className="ml-auto shrink-0 text-muted-foreground text-xs">
+          {result === null ? (
+            <Spinner />
+          ) : result._tag === "Failed" ? (
+            <span className="text-destructive-foreground">
+              <T>Failed</T>
+            </span>
+          ) : (
+            <RowSummary count={result.rowCount} durationMs={result.durationMs} />
+          )}
+        </span>
+      </div>
+      {result === null ? null : (
+        <DatabaseResult
+          result={result}
+          running={false}
+          exportName={`${database.label}-${props.envName}`}
+        />
+      )}
+    </section>
+  );
+}

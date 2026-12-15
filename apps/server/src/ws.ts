@@ -4338,6 +4338,9 @@ const layerWsRpc = (
           [WS_METHODS.workspaceToolsDiscover]: (input) => workspaceTools.discover(input.projectId),
           [WS_METHODS.workspaceToolsQuery]: (input) => workspaceTools.query(input),
           [WS_METHODS.workspaceToolsSchema]: (input) => workspaceTools.schema(input),
+          [WS_METHODS.workspaceToolsGetSavedQueries]: (input) =>
+            database.getSavedQueries(input.projectId),
+          [WS_METHODS.workspaceToolsSaveSavedQueries]: (input) => database.saveSavedQueries(input),
           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
           [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),

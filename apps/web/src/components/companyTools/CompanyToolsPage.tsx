@@ -1,11 +1,8 @@
 import type {
-  DatabaseQueryResult,
-  DatabaseTable,
   EnvironmentId,
   HttpClientMethod,
   HttpClientSendResult,
   ProjectId,
-  WorkspaceDatabase,
   WorkspaceDiscovery,
   WorkspaceRepo,
 } from "@t3tools/contracts";
@@ -16,7 +13,6 @@ import {
   BuildingIcon,
   DatabaseIcon,
   LockIcon,
-  PlayIcon,
   RefreshCwIcon,
   SendIcon,
   ServerIcon,
@@ -30,7 +26,6 @@ import { serverEnvironment } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
 
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
-import { DatabaseResult, DatabaseTableList } from "../database/DatabasePanel";
 import { HttpClientResponse } from "../httpClient/HttpClientPanel";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -47,6 +42,7 @@ import {
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { type ApiEndpoint, fillPath, parseOpenApi } from "./openApi";
 import { readStoredToken, writeStoredToken } from "./companyTools.logic";
+import { DatabaseView } from "./DatabaseView";
 
 const AWS_SOURCE_LABEL = "AWS Secrets Manager";
 const ENV_SOURCE_LABEL = ".env";
@@ -300,6 +296,7 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             envName={environment.name}
             readOnly={environment.readOnly}
             database={selectedDatabase}
+            databases={environment.databases}
           />
         ) : (
           <p className="m-auto p-6 text-center text-muted-foreground text-sm">
@@ -552,137 +549,6 @@ function ApiView(props: {
           onTabChange={() => undefined}
           sending={sending}
         />
-      </div>
-    </div>
-  );
-}
-
-function DatabaseView(props: {
-  environmentId: EnvironmentId;
-  projectId: ProjectId;
-  envName: string;
-  readOnly: boolean;
-  database: WorkspaceDatabase;
-}) {
-  const gt = useGT();
-  const { environmentId } = props;
-  const ref = {
-    projectId: props.projectId,
-    environment: props.envName,
-    databaseId: props.database.id,
-  };
-  const readSchema = useAtomCommand(serverEnvironment.workspaceToolsSchema);
-  const runQuery = useAtomCommand(serverEnvironment.workspaceToolsQuery);
-  const [tables, setTables] = useState<ReadonlyArray<DatabaseTable> | null>(null);
-  const [schemaError, setSchemaError] = useState<string | null>(null);
-  const [sql, setSql] = useState("select now();");
-  const [allowWrites, setAllowWrites] = useState(false);
-  const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<DatabaseQueryResult | null>(null);
-
-  const loadTables = async () => {
-    setTables(null);
-    setSchemaError(null);
-    const response = await readSchema({ environmentId, input: ref });
-    if (response._tag !== "Success") {
-      setSchemaError(gt`Could not reach this database.`);
-      return;
-    }
-    if (response.value._tag === "Failed") setSchemaError(response.value.message);
-    else setTables(response.value.tables);
-  };
-
-  const run = async (text: string) => {
-    if (text.trim() === "" || running) return;
-    setRunning(true);
-    const response = await runQuery({
-      environmentId,
-      input: { ...ref, sql: text, allowWrites: allowWrites && !props.readOnly },
-    });
-    setRunning(false);
-    setResult(
-      response._tag === "Success"
-        ? response.value
-        : { _tag: "Failed", message: gt`The server could not run this query.` },
-    );
-  };
-
-  return (
-    <div className="flex min-h-0 flex-1">
-      <div className="flex min-h-0 w-72 shrink-0 flex-col border-r">
-        <div className="flex items-center gap-1 border-b px-2 py-1.5">
-          <span className="font-medium text-sm">
-            <T>Tables</T>
-          </span>
-          <Button
-            size="icon-xs"
-            variant="ghost-muted"
-            className="ml-auto"
-            aria-label={gt`Reload tables`}
-            onClick={() => void loadTables()}
-          >
-            <RefreshCwIcon />
-          </Button>
-        </div>
-        <DatabaseTableList
-          tables={tables}
-          error={schemaError}
-          onLoad={() => void loadTables()}
-          onOpen={(table) => {
-            const text = `select * from "${table.schema}"."${table.name}" limit 100;`;
-            setSql(text);
-            void run(text);
-          }}
-        />
-      </div>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <form
-          className="flex shrink-0 flex-col gap-1.5 border-b p-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run(sql);
-          }}
-        >
-          <Textarea
-            size="sm"
-            rows={5}
-            value={sql}
-            aria-label={gt`SQL query`}
-            onChange={(event) => setSql(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault();
-                void run(sql);
-              }
-            }}
-          />
-          <div className="flex items-center gap-2">
-            {props.readOnly ? (
-              <span className="flex items-center gap-1 text-muted-foreground text-xs">
-                <LockIcon className="size-3" />
-                <T>Read-only</T>
-              </span>
-            ) : (
-              <ToggleGroup
-                aria-label={gt`Write mode`}
-                value={[allowWrites ? "write" : "read"]}
-                onValueChange={(next) => setAllowWrites(next[0] === "write")}
-              >
-                <Toggle value="read">
-                  <T>Read-only</T>
-                </Toggle>
-                <Toggle value="write">
-                  <T>Allow writes</T>
-                </Toggle>
-              </ToggleGroup>
-            )}
-            <Button size="xs" type="submit" className="ml-auto" disabled={running}>
-              {running ? <Spinner /> : <PlayIcon />}
-              <T>Run</T>
-            </Button>
-          </div>
-        </form>
-        <DatabaseResult result={result} running={running} />
       </div>
     </div>
   );

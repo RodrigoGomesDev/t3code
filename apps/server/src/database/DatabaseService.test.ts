@@ -40,6 +40,21 @@ describe("DatabaseService", () => {
     }).pipe(Effect.provide(TestLayer)),
   );
 
+  it.effect("keeps each project's saved queries apart", () =>
+    Effect.gen(function* () {
+      const service = yield* DatabaseService.DatabaseService;
+      const first = ProjectId.make("project-a");
+      const list = { queries: [{ id: "1", name: "Recent", sql: "select 1" }] };
+      yield* service.saveSavedQueries({ projectId: first, list });
+      assert.deepStrictEqual(yield* service.getSavedQueries(first), list);
+      yield* service.saveSavedQueries({ projectId: first, list: { queries: [] } });
+      assert.deepStrictEqual(yield* service.getSavedQueries(first), { queries: [] });
+      assert.deepStrictEqual(yield* service.getSavedQueries(ProjectId.make("project-b")), {
+        queries: [],
+      });
+    }).pipe(Effect.provide(TestLayer)),
+  );
+
   it.effect("reports an unreachable database as a failure", () =>
     Effect.gen(function* () {
       const service = yield* DatabaseService.DatabaseService;

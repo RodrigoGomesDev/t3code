@@ -78,3 +78,25 @@ export class WorkspaceToolsError extends Schema.TaggedError<WorkspaceToolsError>
   "WorkspaceToolsError",
   { message: Schema.String },
 ) {}
+
+/** A query saved for a project; it runs against any of the project's databases and environments. */
+export const WorkspaceSavedQuery = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  sql: Schema.String,
+});
+export type WorkspaceSavedQuery = typeof WorkspaceSavedQuery.Type;
+
+export const WorkspaceSavedQueryList = Schema.Struct({
+  queries: Schema.Array(WorkspaceSavedQuery),
+});
+export type WorkspaceSavedQueryList = typeof WorkspaceSavedQueryList.Type;
+
+export const WorkspaceGetSavedQueriesInput = Schema.Struct({ projectId: ProjectId });
+export type WorkspaceGetSavedQueriesInput = typeof WorkspaceGetSavedQueriesInput.Type;
+
+export const WorkspaceSaveSavedQueriesInput = Schema.Struct({
+  projectId: ProjectId,
+  list: WorkspaceSavedQueryList,
+});
+export type WorkspaceSaveSavedQueriesInput = typeof WorkspaceSaveSavedQueriesInput.Type;

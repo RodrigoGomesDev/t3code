@@ -23657,5 +23657,25 @@
   "2d92b9165bd055ab": "Não consegui conectar neste banco.",
   "bfe2aa99e7c39c08": "Abrir ferramentas (APIs e bancos)",
   "c6a3435e9109bca1": "Modo de escrita",
-  "39aa2bf04a89adff": "Permitir escrita"
+  "39aa2bf04a89adff": "Permitir escrita",
+  "1c01b2d67fbd2dcd": "Excluir consulta salva",
+  "1e850b13fa5eae43": "Salvas",
+  "1634284963571239": "Histórico",
+  "2833ffa1c1070dc9": "Nenhuma consulta salva ainda. Escreva uma e clique em Salvar; ela funciona em todos os bancos e ambientes deste projeto.",
+  "09678c829321a5c5": "As consultas que você roda neste banco aparecem aqui.",
+  "e8d3706d6c3646a5": ["Somente leitura em todos os bancos de ", { "i": 1, "v": "v" }, "."],
+  "1168d0b54232a485": "Falhou",
+  "de43cb219b4a0446": "Copiado para a área de transferência",
+  "72b46deae126dd47": "Não foi possível copiar para a área de transferência",
+  "18ee730a8e219817": "Copiar CSV",
+  "35e6a3f0a96bd8eb": "Copiar Markdown",
+  "ac412f882fb14e29": "Copiar JSON",
+  "72601237d4cf44f7": "Baixar CSV",
+  "3b02d29327f9ce4c": "Lista lateral",
+  "a708230e802b87fa": "Nome da consulta",
+  "41e55266d9ff50cc": [
+    ["count", "plural", { "one": [["count"], " linha"], "other": [["count"], " linhas"] }]
+  ],
+  "d40f8912aab37a4d": "Salvar consulta",
+  "2a71982070089269": "Rodar em todos os bancos"
 }

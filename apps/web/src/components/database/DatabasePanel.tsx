@@ -32,6 +32,7 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { Spinner } from "../ui/spinner";
 import { Textarea } from "../ui/textarea";
 import { newConnectionId, previewQuery, upsertConnection } from "./databasePanel.logic";
+import { DatabaseResultExport } from "./DatabaseResultExport";
 
 type Draft = Omit<DatabaseConnection, "id"> & { readonly id: string | null };
 
@@ -319,7 +320,7 @@ export default function DatabasePanel(props: { threadRef: ScopedThreadRef }) {
             </div>
           </form>
 
-          <DatabaseResult result={result} running={running} />
+          <DatabaseResult result={result} running={running} exportName={active.name} />
         </>
       ) : null}
     </div>
@@ -369,7 +370,12 @@ export function DatabaseTableList(props: {
   );
 }
 
-export function DatabaseResult(props: { result: DatabaseQueryResult | null; running: boolean }) {
+export function DatabaseResult(props: {
+  result: DatabaseQueryResult | null;
+  running: boolean;
+  /** Names the downloaded file. */
+  exportName?: string;
+}) {
   const { result } = props;
   if (result === null) {
     return (
@@ -401,6 +407,9 @@ export function DatabaseResult(props: { result: DatabaseQueryResult | null; runn
           <span>
             <T>Showing the first 500.</T>
           </span>
+        ) : null}
+        {result.columns.length > 0 ? (
+          <DatabaseResultExport table={result} name={props.exportName ?? ""} />
         ) : null}
       </div>
       <ScrollArea className="min-h-0 flex-1">

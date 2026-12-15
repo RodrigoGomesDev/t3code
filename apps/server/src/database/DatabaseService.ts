@@ -8,6 +8,8 @@ import {
   type DatabaseSchemaResult,
   type DatabaseTable,
   type ProjectId,
+  WorkspaceSavedQueryList,
+  WorkspaceToolsError,
 } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -36,11 +38,24 @@ export class DatabaseService extends Context.Service<
       readonly projectId: ProjectId;
       readonly list: DatabaseConnectionList;
     }) => Effect.Effect<void, DatabaseStorageError>;
+    readonly getSavedQueries: (
+      projectId: ProjectId,
+    ) => Effect.Effect<WorkspaceSavedQueryList, WorkspaceToolsError>;
+    readonly saveSavedQueries: (input: {
+      readonly projectId: ProjectId;
+      readonly list: WorkspaceSavedQueryList;
+    }) => Effect.Effect<void, WorkspaceToolsError>;
   }
 >()("t3/database/DatabaseService") {}
 
 const decodeList = Schema.decodeUnknownEffect(Schema.fromJsonString(DatabaseConnectionList));
 const encodeList = Schema.encodeEffect(Schema.fromJsonString(DatabaseConnectionList));
+const decodeSavedQueries = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(WorkspaceSavedQueryList),
+);
+const encodeSavedQueries = Schema.encodeEffect(Schema.fromJsonString(WorkspaceSavedQueryList));
+const savedQueriesError = () =>
+  new WorkspaceToolsError({ message: "Could not read or save this project's saved queries." });
 
 /** Every cell becomes text so the wire stays one simple shape. */
 export const cellText = (value: unknown): string | null => {
@@ -171,6 +186,13 @@ const make = Effect.gen(function* () {
       updated_at TEXT NOT NULL
     ) WITHOUT ROWID
   `.pipe(Effect.orDie);
+  yield* sql`
+    CREATE TABLE IF NOT EXISTS workspace_saved_queries (
+      project_id TEXT PRIMARY KEY,
+      document TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    ) WITHOUT ROWID
+  `.pipe(Effect.orDie);
 
   const query = runDatabaseQuery;
   const schema = readDatabaseSchema;
@@ -208,7 +230,43 @@ const make = Effect.gen(function* () {
     Effect.mapError((cause) => new DatabaseStorageError({ cause })),
   );
 
-  return DatabaseService.of({ query, schema, getConnections, saveConnections });
+  const getSavedQueries = Effect.fn("DatabaseService.getSavedQueries")(function* (
+    projectId: ProjectId,
+  ) {
+    const rows = yield* sql<{ readonly document: string }>`
+        SELECT document FROM workspace_saved_queries WHERE project_id = ${projectId}
+      `;
+    const row = rows[0];
+    if (row === undefined) return { queries: [] };
+    return yield* decodeSavedQueries(row.document);
+  }, Effect.mapError(savedQueriesError));
+
+  const saveSavedQueries = Effect.fn("DatabaseService.saveSavedQueries")(function* ({
+    projectId,
+    list,
+  }: {
+    readonly projectId: ProjectId;
+    readonly list: WorkspaceSavedQueryList;
+  }) {
+    const document = yield* encodeSavedQueries(list);
+    const updatedAt = DateTime.formatIso(yield* DateTime.now);
+    yield* sql`
+        INSERT INTO workspace_saved_queries (project_id, document, updated_at)
+        VALUES (${projectId}, ${document}, ${updatedAt})
+        ON CONFLICT (project_id) DO UPDATE SET
+          document = excluded.document,
+          updated_at = excluded.updated_at
+      `;
+  }, Effect.mapError(savedQueriesError));
+
+  return DatabaseService.of({
+    query,
+    schema,
+    getConnections,
+    saveConnections,
+    getSavedQueries,
+    saveSavedQueries,
+  });
 });
 
 export const layer = Layer.effect(DatabaseService, make);

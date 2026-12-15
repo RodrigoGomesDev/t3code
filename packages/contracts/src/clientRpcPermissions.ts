@@ -42,6 +42,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.workspaceToolsDiscover]: AuthTerminalOperateScope,
   [WS_METHODS.workspaceToolsQuery]: AuthTerminalOperateScope,
   [WS_METHODS.workspaceToolsSchema]: AuthTerminalOperateScope,
+  [WS_METHODS.workspaceToolsGetSavedQueries]: AuthTerminalOperateScope,
+  [WS_METHODS.workspaceToolsSaveSavedQueries]: AuthTerminalOperateScope,
   [WS_METHODS.serverRunStorageCleanup]: AuthSettingsWriteScope,
   // Restarts the server, as an update does.
   [WS_METHODS.serverReclaimDatabaseSpace]: AuthEnvironmentMaintainScope,
