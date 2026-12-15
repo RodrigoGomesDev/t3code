@@ -24,7 +24,8 @@ use_toolchain() {
   [ -f "${HOME}/.config/vite-plus/env" ] && . "${HOME}/.config/vite-plus/env"
 }
 
-app_running() { pgrep -f "${APP_PATH}/Contents/MacOS/" >/dev/null 2>&1; }
+# pgrep cannot see the app's processes from every context (e.g. a sandboxed agent); ps can.
+app_running() { ps -axo command= | grep -F "${APP_PATH}/Contents/MacOS/" | grep -vq -F "grep"; }
 
 quit_app() {
   if app_running; then
@@ -61,7 +62,7 @@ install() {
     ditto "${built}" "${pending}"
     clean
     nohup bash -c '
-      while pgrep -f "$1/Contents/MacOS/" >/dev/null 2>&1; do sleep 2; done
+      while ps -axo command= | grep -F "$1/Contents/MacOS/" | grep -vq -F "grep"; do sleep 2; done
       rm -rf "$1" && mv "$2" "$1" && xattr -dr com.apple.quarantine "$1" 2>/dev/null
       rm -rf "$(dirname "$2")"
       osascript -e "display notification \"Versão nova instalada. Abra o app de novo.\" with title \"RG Code\"" >/dev/null 2>&1
