@@ -465,6 +465,13 @@ const T3_MCP_TOOL_DEFINITIONS = {
   t3_project_update: tool(["Update", "Updating", "Updated", "a project"], "project-update"),
   t3_project_delete: tool(["Delete", "Deleting", "Deleted", "a project"], "project-delete"),
   t3_project_clone: tool(["Clone", "Cloning", "Cloned", "a repository"], "project-clone"),
+  kov_workspace_discover: tool(
+    ["Discover", "Discovering", "Discovered", "project APIs and databases"],
+    "project-read",
+  ),
+  kov_db_schema: tool(["Read", "Reading", "Read", "a database schema"], "project-read"),
+  kov_db_query: tool(["Query", "Querying", "Queried", "a database"], "project-read"),
+  kov_http_request: tool(["Send", "Sending", "Sent", "an HTTP request"], "browser"),
   t3_attachment_prepare_upload: tool(
     ["Prepare", "Preparing", "Prepared", "an attachment upload"],
     "attachment-prepare",

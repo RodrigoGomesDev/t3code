@@ -86,6 +86,10 @@ import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
+import { KovToolkit } from "./toolkits/kov/tools.ts";
+import * as KovHandlers from "./toolkits/kov/handlers.ts";
+import * as HttpClientService from "../httpClient/HttpClientService.ts";
+import * as WorkspaceToolsService from "../workspaceTools/WorkspaceToolsService.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import * as ProjectHandlers from "./toolkits/project/handlers.ts";
 import { AttachmentToolkit } from "./toolkits/attachment/tools.ts";
@@ -1607,6 +1611,11 @@ const layerThemeToolkit = servedToolkitRegistration(ThemeToolkit, ThemeHandlers.
   Layer.provide(ThreadCommandExecutor.layer),
 );
 
+// Kov fork: agents query the project's databases and APIs.
+const layerKovToolkit = servedToolkitRegistration(KovToolkit, KovHandlers.layer).pipe(
+  Layer.provide(Layer.mergeAll(HttpClientService.layer, WorkspaceToolsService.layer)),
+);
+
 export const layerProjectRegistration = servedToolkitRegistration(
   ProjectToolkit,
   ProjectHandlers.layer,
@@ -1693,6 +1702,7 @@ export const layerTools = Layer.mergeAll(
   layerFeedbackToolkit,
   layerEnvironmentToolkit,
   layerThemeToolkit,
+  layerKovToolkit,
   layerPreviewControlsRegistration,
   layerWorktreeToolkitRegistration,
   layerPullRequestsToolkit,
