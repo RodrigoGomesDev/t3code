@@ -332,7 +332,10 @@ export function DatabaseTableList(props: {
   error: string | null;
   onLoad: () => void;
   onOpen: (table: DatabaseTable) => void;
+  /** Puts an INSERT template for the table in the editor, without running it. */
+  onInsert?: (table: DatabaseTable) => void;
 }) {
+  const gt = useGT();
   if (props.error !== null) {
     return <p className="px-3 pb-2 text-destructive-foreground text-xs">{props.error}</p>;
   }
@@ -349,11 +352,11 @@ export function DatabaseTableList(props: {
     <ScrollArea className="max-h-44">
       <ul className="flex flex-col px-1 pb-1">
         {props.tables.map((table) => (
-          <li key={`${table.schema}.${table.name}`}>
+          <li key={`${table.schema}.${table.name}`} className="flex items-center">
             <button
               type="button"
               onClick={() => props.onOpen(table)}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-accent"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-accent"
             >
               <TableIcon className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate">
@@ -363,6 +366,16 @@ export function DatabaseTableList(props: {
                 {table.columns.length}
               </span>
             </button>
+            {props.onInsert !== undefined ? (
+              <Button
+                size="icon-xs"
+                variant="ghost-muted"
+                aria-label={gt`Insert template`}
+                onClick={() => props.onInsert?.(table)}
+              >
+                <PlusIcon />
+              </Button>
+            ) : null}
           </li>
         ))}
       </ul>

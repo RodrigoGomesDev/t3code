@@ -21,7 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import { serverEnvironment } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
 
-import { previewQuery } from "../database/databasePanel.logic";
+import { insertTemplate, previewQuery } from "../database/databasePanel.logic";
 import { DatabaseResult, DatabaseTableList } from "../database/DatabasePanel";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -258,6 +258,7 @@ export function DatabaseView(props: {
               setSql(text);
               void run(text);
             }}
+            onInsert={(table) => setSql(insertTemplate(table))}
           />
         ) : pane === "saved" ? (
           <ScrollArea className="min-h-0 flex-1">
