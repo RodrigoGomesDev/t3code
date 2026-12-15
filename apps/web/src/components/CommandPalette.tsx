@@ -67,6 +67,7 @@ import {
   BotIcon,
   SendIcon,
   DatabaseIcon,
+  WrenchIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
@@ -1845,6 +1846,28 @@ function OpenCommandPaletteDialog(props: {
       icon: <SendIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(threadRef, "http");
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:open-company-tools",
+      searchTerms: [
+        "tools",
+        "ferramentas",
+        "api",
+        "swagger",
+        "database",
+        "banco",
+        "company",
+        "empresa",
+      ],
+      title: gt`Open tools (APIs and databases)`,
+      icon: <WrenchIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({
+          to: "/tools",
+          search: { env: activeThread.environmentId, project: activeThread.projectId },
+        });
       },
     });
     actionItems.push({

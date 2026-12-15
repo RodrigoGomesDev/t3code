@@ -1355,6 +1355,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
+              { id: "project-tools", label: gt`Open tools (APIs and databases)` },
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -1375,6 +1376,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "project-settings":
             openProjectSettings(group);
+            return;
+          case "project-tools":
+            void router.navigate({
+              to: "/tools",
+              search: { env: group.environmentId, project: group.id },
+            });
             return;
         }
       })();

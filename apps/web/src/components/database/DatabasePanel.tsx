@@ -326,7 +326,7 @@ export default function DatabasePanel(props: { threadRef: ScopedThreadRef }) {
   );
 }
 
-function DatabaseTableList(props: {
+export function DatabaseTableList(props: {
   tables: ReadonlyArray<DatabaseTable> | null;
   error: string | null;
   onLoad: () => void;
@@ -369,7 +369,7 @@ function DatabaseTableList(props: {
   );
 }
 
-function DatabaseResult(props: { result: DatabaseQueryResult | null; running: boolean }) {
+export function DatabaseResult(props: { result: DatabaseQueryResult | null; running: boolean }) {
   const { result } = props;
   if (result === null) {
     return (

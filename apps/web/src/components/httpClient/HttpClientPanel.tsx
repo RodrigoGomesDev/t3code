@@ -323,7 +323,7 @@ export default function HttpClientPanel(props: { threadRef: ScopedThreadRef }) {
   );
 }
 
-function HttpClientResponse(props: {
+export function HttpClientResponse(props: {
   result: HttpClientSendResult | null;
   tab: ResponseTab;
   onTabChange: (tab: ResponseTab) => void;
