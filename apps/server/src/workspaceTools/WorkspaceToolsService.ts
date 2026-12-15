@@ -1,0 +1,361 @@
+import {
+  type DatabaseQueryResult,
+  type DatabaseSchemaResult,
+  type ProjectId,
+  type WorkspaceDatabase,
+  type WorkspaceDiscovery,
+  type WorkspaceEnvironment,
+  type WorkspaceQueryInput,
+  type WorkspaceRepo,
+  type WorkspaceRepoKind,
+  WorkspaceToolsError,
+  type WorkspaceDatabaseRef,
+} from "@t3tools/contracts";
+import * as Context from "effect/Context";
+import type * as Digest from "effect/crypto/Digest";
+import type * as Mac from "effect/crypto/Mac";
+import type { HttpClient } from "effect/http";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+
+import { readDatabaseSchema, runDatabaseQuery } from "../database/DatabaseService.ts";
+import * as ProjectService from "../project/ProjectService.ts";
+import { getSecretString } from "./awsSecretsManager.ts";
+import { parseDotenv } from "./parseDotenv.ts";
+
+export class WorkspaceToolsService extends Context.Service<
+  WorkspaceToolsService,
+  {
+    readonly discover: (
+      projectId: ProjectId,
+    ) => Effect.Effect<WorkspaceDiscovery, WorkspaceToolsError>;
+    readonly query: (
+      input: WorkspaceQueryInput,
+    ) => Effect.Effect<DatabaseQueryResult, WorkspaceToolsError>;
+    readonly schema: (
+      ref: WorkspaceDatabaseRef,
+    ) => Effect.Effect<DatabaseSchemaResult, WorkspaceToolsError>;
+  }
+>()("t3/workspaceTools/WorkspaceToolsService") {}
+
+const IGNORED_ENV_SUFFIXES = new Set(["example", "sample", "template", "test", "dist"]);
+
+/** Production-like environments never run writes. */
+export const isReadOnlyEnvironment = (name: string) => /prod/i.test(name);
+
+const envName = (file: string) => (file === ".env" ? "local" : file.slice(".env.".length));
+
+const pick = (env: Readonly<Record<string, string>>, ...names: ReadonlyArray<string>) =>
+  names.map((name) => env[name]).find((value) => value !== undefined && value !== "");
+
+type DatabaseSpec = WorkspaceDatabase & {
+  readonly resolve: () => Effect.Effect<string, WorkspaceToolsError>;
+};
+
+export const databaseUrlFromFields = (fields: Readonly<Record<string, string | undefined>>) => {
+  const host = fields.host;
+  const name = fields.name;
+  if (!host || !name) return undefined;
+  const user = fields.user ? encodeURIComponent(fields.user) : "";
+  const password = fields.password ? `:${encodeURIComponent(fields.password)}` : "";
+  const auth = user ? `${user}${password}@` : "";
+  return `postgres://${auth}${host}:${fields.port ?? "5432"}/${encodeURIComponent(name)}`;
+};
+
+const fieldsOf = (env: Readonly<Record<string, string>>) => ({
+  host: pick(env, "DATABASE_HOST", "DB_HOST", "POSTGRES_HOST", "PGHOST"),
+  name: pick(env, "DATABASE_NAME", "DB_NAME", "POSTGRES_DB", "PGDATABASE"),
+  user: pick(env, "DATABASE_USERNAME", "DATABASE_USER", "DB_USER", "POSTGRES_USER", "PGUSER"),
+  password: pick(env, "DATABASE_PASSWORD", "DB_PASSWORD", "POSTGRES_PASSWORD", "PGPASSWORD"),
+  port: pick(env, "DATABASE_PORT", "DB_PORT", "POSTGRES_PORT", "PGPORT"),
+});
+
+const urlFromSecret = (secret: string) => {
+  const trimmed = secret.trim();
+  if (/^postgres(ql)?:\/\//.test(trimmed)) return trimmed;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (typeof parsed !== "object" || parsed === null) return undefined;
+    const values = Object.fromEntries(
+      Object.entries(parsed).map(([key, value]) => [key, String(value)]),
+    );
+    return (
+      pick(values, "DATABASE_URL", "POSTGRES_URL", "DB_URL") ??
+      databaseUrlFromFields({
+        ...fieldsOf(values),
+        host: fieldsOf(values).host ?? pick(values, "host"),
+        name: fieldsOf(values).name ?? pick(values, "dbname", "database"),
+        user: fieldsOf(values).user ?? pick(values, "username", "user"),
+        password: fieldsOf(values).password ?? pick(values, "password"),
+        port: fieldsOf(values).port ?? pick(values, "port"),
+      })
+    );
+  } catch {
+    return undefined;
+  }
+};
+
+const make = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const projects = yield* ProjectService.ProjectService;
+  // Captured so resolving an AWS secret can sign and send its request later.
+  const context = yield* Effect.context<Digest.Digest | Mac.Mac | HttpClient.HttpClient>();
+
+  const fail = (message: string) => new WorkspaceToolsError({ message });
+
+  const readText = (file: string) => fs.readFileString(file).pipe(Effect.option);
+
+  const projectRoot = (projectId: ProjectId) =>
+    projects.getShell(projectId).pipe(
+      Effect.mapError(() => fail("Could not read the project.")),
+      Effect.flatMap(
+        Option.match({
+          onNone: () => Effect.fail(fail("Project not found.")),
+          onSome: (project) => Effect.succeed(project.workspaceRoot),
+        }),
+      ),
+    );
+
+  const repoDirectories = Effect.fn("WorkspaceTools.repoDirectories")(function* (root: string) {
+    if (yield* fs.exists(path.join(root, ".git"))) return [root];
+    const entries = yield* fs.readDirectory(root).pipe(Effect.orElseSucceed(() => []));
+    const repos: string[] = [];
+    for (const entry of entries.toSorted()) {
+      if (entry.startsWith(".") || entry.startsWith("_") || entry === "node_modules") continue;
+      const dir = path.join(root, entry);
+      if (yield* fs.exists(path.join(dir, ".git"))) repos.push(dir);
+    }
+    return repos;
+  });
+
+  /** The path passed to Nest's `SwaggerModule.setup`, found by a bounded walk of the sources. */
+  const findSwaggerSetup = Effect.fn("WorkspaceTools.findSwaggerSetup")(function* (dir: string) {
+    const pending: Array<{ dir: string; depth: number }> = [{ dir, depth: 0 }];
+    let visited = 0;
+    while (pending.length > 0 && visited < 1500) {
+      const current = pending.shift();
+      if (current === undefined) break;
+      const entries = yield* fs.readDirectory(current.dir).pipe(Effect.orElseSucceed(() => []));
+      for (const entry of entries) {
+        if (entry.startsWith(".") || entry === "node_modules" || entry === "dist") continue;
+        const full = path.join(current.dir, entry);
+        if (entry.endsWith(".ts")) {
+          visited += 1;
+          const text = yield* readText(full);
+          const match = Option.isSome(text)
+            ? /SwaggerModule\.setup\(\s*['"`]([^'"`]+)['"`]/.exec(text.value)
+            : null;
+          if (match?.[1] !== undefined) return match[1];
+        } else if (current.depth < 6 && !entry.includes(".")) {
+          pending.push({ dir: full, depth: current.depth + 1 });
+        }
+      }
+    }
+    return undefined;
+  });
+
+  const repoInfo = Effect.fn("WorkspaceTools.repoInfo")(function* (dir: string) {
+    const name = path.basename(dir);
+    const pkgText = yield* readText(path.join(dir, "package.json"));
+    const pyText = Option.orElse(yield* readText(path.join(dir, "pyproject.toml")), () =>
+      Option.none(),
+    );
+    const reqText = yield* readText(path.join(dir, "requirements.txt"));
+    const env = parseDotenv(Option.getOrElse(yield* readText(path.join(dir, ".env")), () => ""));
+    let kind: WorkspaceRepoKind = "other";
+    let port: string | undefined = pick(env, "PORT", "APP_PORT");
+    let openApiPath: string | null = null;
+    if (Option.isSome(pkgText)) {
+      const text = pkgText.value;
+      kind = text.includes('"@nestjs/core"')
+        ? "nestjs"
+        : text.includes('"next"')
+          ? "nextjs"
+          : "node";
+      port ??= /next dev[^"]*?(?:-p|--port)\s+(\d+)/.exec(text)?.[1];
+      if (kind === "nestjs") {
+        port ??= "3000";
+        const setup = yield* findSwaggerSetup(dir);
+        openApiPath =
+          setup === undefined ? "/api-json" : `/${setup.replace(/^\/+|\/+$/g, "")}-json`;
+      }
+      if (kind === "nextjs") port ??= "3000";
+    } else if (Option.isSome(pyText) || Option.isSome(reqText)) {
+      const text = `${Option.getOrElse(pyText, () => "")}\n${Option.getOrElse(reqText, () => "")}`;
+      kind = /fastapi/i.test(text) ? "fastapi" : "python";
+      if (kind === "fastapi") {
+        port ??= "8000";
+        openApiPath = "/openapi.json";
+      }
+    }
+    const repo: WorkspaceRepo = {
+      name,
+      kind,
+      localUrl:
+        port === undefined || kind === "other" || kind === "python"
+          ? null
+          : `http://localhost:${port}`,
+      openApiPath,
+    };
+    return repo;
+  });
+
+  /** Every environment file of every repo, parsed, keyed by environment name. */
+  const environmentFiles = Effect.fn("WorkspaceTools.environmentFiles")(function* (
+    repos: ReadonlyArray<string>,
+  ) {
+    const byEnv = new Map<string, Array<{ repo: string; env: Record<string, string> }>>();
+    for (const dir of repos) {
+      const files = yield* fs.readDirectory(dir).pipe(Effect.orElseSucceed(() => []));
+      for (const file of files.toSorted()) {
+        if (file !== ".env" && !file.startsWith(".env.")) continue;
+        const name = envName(file);
+        if (IGNORED_ENV_SUFFIXES.has(name) || (name.endsWith(".local") && name !== "local"))
+          continue;
+        const text = yield* readText(path.join(dir, file));
+        if (Option.isNone(text)) continue;
+        const list = byEnv.get(name) ?? [];
+        list.push({ repo: path.basename(dir), env: parseDotenv(text.value) });
+        byEnv.set(name, list);
+      }
+    }
+    return byEnv;
+  });
+
+  const databasesOf = (repo: string, env: Readonly<Record<string, string>>): DatabaseSpec[] => {
+    const specs: DatabaseSpec[] = [];
+    const url = pick(env, "DATABASE_URL", "POSTGRES_URL", "DB_URL");
+    if (url !== undefined && /^postgres(ql)?:\/\//.test(url)) {
+      specs.push({
+        id: `${repo}:env-url`,
+        repo,
+        label: repo,
+        source: "env-url",
+        resolve: () => Effect.succeed(url),
+      });
+    }
+    const fieldsUrl = databaseUrlFromFields(fieldsOf(env));
+    if (fieldsUrl !== undefined) {
+      specs.push({
+        id: `${repo}:env-fields`,
+        repo,
+        label: repo,
+        source: "env-fields",
+        resolve: () => Effect.succeed(fieldsUrl),
+      });
+    }
+    const secretName = pick(env, "AWS_SECRET_NAME");
+    const accessKeyId = pick(env, "AWS_ACCESS_KEY_ID");
+    const secretAccessKey = pick(env, "AWS_SECRET_ACCESS_KEY");
+    if (secretName && accessKeyId && secretAccessKey && url === undefined) {
+      specs.push({
+        id: `${repo}:aws-secret`,
+        repo,
+        label: `${repo} (AWS ${secretName})`,
+        source: "aws-secret",
+        resolve: () =>
+          getSecretString(
+            {
+              region: pick(env, "AWS_REGION", "AWS_DEFAULT_REGION") ?? "us-east-1",
+              accessKeyId,
+              secretAccessKey,
+              sessionToken: pick(env, "AWS_SESSION_TOKEN"),
+            },
+            secretName,
+          ).pipe(
+            Effect.provide(context),
+            Effect.mapError((error) => fail(`AWS: ${error.message}`)),
+            Effect.flatMap((secret) => {
+              const resolved = urlFromSecret(secret);
+              return resolved === undefined
+                ? Effect.fail(fail("The AWS secret has no database connection settings."))
+                : Effect.succeed(resolved);
+            }),
+          ),
+      });
+    }
+    return specs;
+  };
+
+  const scan = Effect.fn("WorkspaceTools.scan")(
+    function* (projectId: ProjectId) {
+      const root = yield* projectRoot(projectId);
+      const dirs = yield* repoDirectories(root);
+      const repos = yield* Effect.forEach(dirs, repoInfo);
+      const files = yield* environmentFiles(dirs);
+      const environments = new Map<string, { readOnly: boolean; databases: DatabaseSpec[] }>();
+      for (const [name, entries] of files) {
+        environments.set(name, {
+          readOnly: isReadOnlyEnvironment(name),
+          databases: entries.flatMap(({ repo, env }) => databasesOf(repo, env)),
+        });
+      }
+      return { repos, environments };
+    },
+    Effect.mapError((error) =>
+      error._tag === "WorkspaceToolsError" ? error : fail("Could not read the project's files."),
+    ),
+  );
+
+  const ORDER = [
+    "local",
+    "development",
+    "dev",
+    "homolog",
+    "hml",
+    "staging",
+    "pre-prod",
+    "production",
+    "prod",
+  ];
+  const rank = (name: string) => {
+    const index = ORDER.indexOf(name);
+    return index === -1 ? ORDER.length : index;
+  };
+
+  const discover = Effect.fn("WorkspaceTools.discover")(function* (projectId: ProjectId) {
+    const { repos, environments } = yield* scan(projectId);
+    const list: WorkspaceEnvironment[] = [...environments.entries()]
+      .toSorted(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+      .map(([name, { readOnly, databases }]) => ({
+        name,
+        readOnly,
+        databases: databases.map(({ resolve: _resolve, ...database }) => database),
+      }));
+    return { repos, environments: list };
+  });
+
+  const resolveDatabase = Effect.fn("WorkspaceTools.resolveDatabase")(function* (
+    ref: WorkspaceDatabaseRef,
+  ) {
+    const { environments } = yield* scan(ref.projectId);
+    const environment = environments.get(ref.environment);
+    const database = environment?.databases.find((item) => item.id === ref.databaseId);
+    if (environment === undefined || database === undefined) {
+      return yield* fail("This database is no longer in the project's settings.");
+    }
+    return { url: yield* database.resolve(), readOnly: environment.readOnly };
+  });
+
+  const query = Effect.fn("WorkspaceTools.query")(function* (input: WorkspaceQueryInput) {
+    const { url, readOnly } = yield* resolveDatabase(input);
+    return yield* runDatabaseQuery({
+      url,
+      sql: input.sql,
+      allowWrites: input.allowWrites && !readOnly,
+    });
+  });
+
+  const schema = Effect.fn("WorkspaceTools.schema")(function* (ref: WorkspaceDatabaseRef) {
+    const { url } = yield* resolveDatabase(ref);
+    return yield* readDatabaseSchema(url);
+  });
+
+  return WorkspaceToolsService.of({ discover, query, schema });
+});
+
+export const layer = Layer.effect(WorkspaceToolsService, make);

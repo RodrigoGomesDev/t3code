@@ -84,6 +84,83 @@ const SCHEMA_SQL = `
   ORDER BY c.table_schema, c.table_name, c.ordinal_position
 `;
 
+/** Opens a short-lived connection to the user's database for one operation. */
+const withClient = <A, E>(url: string, use: (client: PgClient.PgClient) => Effect.Effect<A, E>) =>
+  PgClient.makeClient({
+    url: Redacted.make(url.trim()),
+    connectTimeout: "10 seconds",
+    applicationName: "t3code-fork",
+  }).pipe(
+    Effect.flatMap(use),
+    Effect.scoped,
+    Effect.provide(Reactivity.layer),
+    // Keep connection strings and user SQL out of spans.
+    Effect.withTracerEnabled(false),
+    Effect.timeoutOption(QUERY_TIMEOUT),
+    Effect.result,
+  );
+
+const failure = (cause: unknown) => ({ _tag: "Failed", message: rootMessage(cause) }) as const;
+
+export const runDatabaseQuery = Effect.fn("DatabaseService.query")(function* (
+  input: DatabaseQueryInput,
+) {
+  const startedAt = yield* Clock.currentTimeMillis;
+  const result = yield* withClient(input.url, (client) => {
+    // The driver sends one statement per message, so a script runs statement by statement and
+    // shows the rows of the last one.
+    const run = Effect.reduce(
+      splitSqlStatements(input.sql),
+      (): ReadonlyArray<Record<string, unknown>> => [],
+      (_previous, statement) => client.unsafe<Record<string, unknown>>(statement).unprepared,
+    );
+    return input.allowWrites
+      ? run
+      : client.withTransaction(
+          client.unsafe("SET TRANSACTION READ ONLY").pipe(Effect.andThen(run)),
+        );
+  });
+  if (result._tag === "Failure") return failure(result.failure);
+  if (Option.isNone(result.success)) {
+    return { _tag: "Failed", message: "The query did not finish within 30 seconds." } as const;
+  }
+  const rows = result.success.value;
+  const columns = rows[0] === undefined ? [] : Object.keys(rows[0]);
+  return {
+    _tag: "Rows",
+    columns,
+    rows: rows
+      .slice(0, DATABASE_MAX_ROWS)
+      .map((row) => columns.map((column) => cellText(row[column]))),
+    rowCount: rows.length,
+    truncated: rows.length > DATABASE_MAX_ROWS,
+    durationMs: (yield* Clock.currentTimeMillis) - startedAt,
+  } as const;
+});
+
+export const readDatabaseSchema = Effect.fn("DatabaseService.schema")(function* (url: string) {
+  const result = yield* withClient(url, (client) =>
+    client.unsafe<{ schema: string; table: string; column: string; type: string }>(SCHEMA_SQL),
+  );
+  if (result._tag === "Failure") return failure(result.failure);
+  if (Option.isNone(result.success)) {
+    return {
+      _tag: "Failed",
+      message: "Reading the schema took longer than 30 seconds.",
+    } as const;
+  }
+  const tables = new Map<string, DatabaseTable>();
+  for (const row of result.success.value) {
+    const key = `${row.schema}.${row.table}`;
+    const table = tables.get(key) ?? { schema: row.schema, name: row.table, columns: [] };
+    tables.set(key, {
+      ...table,
+      columns: [...table.columns, { name: row.column, type: row.type }],
+    });
+  }
+  return { _tag: "Schema", tables: [...tables.values()] } as const;
+});
+
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   // Created here, not in Migrations.ts, so a fork's table never takes a migration id upstream will use.
@@ -95,80 +172,8 @@ const make = Effect.gen(function* () {
     ) WITHOUT ROWID
   `.pipe(Effect.orDie);
 
-  /** Opens a short-lived connection to the user's database for one operation. */
-  const withClient = <A, E>(url: string, use: (client: PgClient.PgClient) => Effect.Effect<A, E>) =>
-    PgClient.makeClient({
-      url: Redacted.make(url.trim()),
-      connectTimeout: "10 seconds",
-      applicationName: "t3code-fork",
-    }).pipe(
-      Effect.flatMap(use),
-      Effect.scoped,
-      Effect.provide(Reactivity.layer),
-      // Keep connection strings and user SQL out of spans.
-      Effect.withTracerEnabled(false),
-      Effect.timeoutOption(QUERY_TIMEOUT),
-      Effect.result,
-    );
-
-  const failure = (cause: unknown) => ({ _tag: "Failed", message: rootMessage(cause) }) as const;
-
-  const query = Effect.fn("DatabaseService.query")(function* (input: DatabaseQueryInput) {
-    const startedAt = yield* Clock.currentTimeMillis;
-    const result = yield* withClient(input.url, (client) => {
-      // The driver sends one statement per message, so a script runs statement by statement and
-      // shows the rows of the last one.
-      const run = Effect.reduce(
-        splitSqlStatements(input.sql),
-        (): ReadonlyArray<Record<string, unknown>> => [],
-        (_previous, statement) => client.unsafe<Record<string, unknown>>(statement).unprepared,
-      );
-      return input.allowWrites
-        ? run
-        : client.withTransaction(
-            client.unsafe("SET TRANSACTION READ ONLY").pipe(Effect.andThen(run)),
-          );
-    });
-    if (result._tag === "Failure") return failure(result.failure);
-    if (Option.isNone(result.success)) {
-      return { _tag: "Failed", message: "The query did not finish within 30 seconds." } as const;
-    }
-    const rows = result.success.value;
-    const columns = rows[0] === undefined ? [] : Object.keys(rows[0]);
-    return {
-      _tag: "Rows",
-      columns,
-      rows: rows
-        .slice(0, DATABASE_MAX_ROWS)
-        .map((row) => columns.map((column) => cellText(row[column]))),
-      rowCount: rows.length,
-      truncated: rows.length > DATABASE_MAX_ROWS,
-      durationMs: (yield* Clock.currentTimeMillis) - startedAt,
-    } as const;
-  });
-
-  const schema = Effect.fn("DatabaseService.schema")(function* (url: string) {
-    const result = yield* withClient(url, (client) =>
-      client.unsafe<{ schema: string; table: string; column: string; type: string }>(SCHEMA_SQL),
-    );
-    if (result._tag === "Failure") return failure(result.failure);
-    if (Option.isNone(result.success)) {
-      return {
-        _tag: "Failed",
-        message: "Reading the schema took longer than 30 seconds.",
-      } as const;
-    }
-    const tables = new Map<string, DatabaseTable>();
-    for (const row of result.success.value) {
-      const key = `${row.schema}.${row.table}`;
-      const table = tables.get(key) ?? { schema: row.schema, name: row.table, columns: [] };
-      tables.set(key, {
-        ...table,
-        columns: [...table.columns, { name: row.column, type: row.type }],
-      });
-    }
-    return { _tag: "Schema", tables: [...tables.values()] } as const;
-  });
+  const query = runDatabaseQuery;
+  const schema = readDatabaseSchema;
 
   const getConnections = Effect.fn("DatabaseService.getConnections")(
     function* (projectId: ProjectId) {

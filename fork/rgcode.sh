@@ -2,6 +2,7 @@
 # RG Code: gerar/instalar o app e trazer dados do T3 Code oficial.
 #
 #   fork/rgcode.sh install      gera o app, instala em /Applications e apaga tudo que o build deixou
+#                               (se o app estiver aberto, a troca acontece quando você fechar o app)
 #   fork/rgcode.sh import-t3    copia projetos, conversas e configurações do T3 oficial (~/.t3) para o RG Code
 #   fork/rgcode.sh clean        apaga sobras de build (dist, saídas temporárias)
 #
@@ -52,7 +53,22 @@ install() {
   local built
   built="$(find "${OUT}" -maxdepth 3 -name "${APP_NAME}.app" -type d | head -1)"
   [ -n "${built}" ] || { echo "O build não gerou ${APP_NAME}.app" >&2; exit 1; }
-  quit_app
+  if app_running; then
+    # The app may be hosting the session that runs this script: never kill it. Stage the new
+    # version and swap it in as soon as the app quits.
+    local pending="${RG_HOME}/pending/${APP_NAME}.app"
+    rm -rf "${RG_HOME}/pending" && mkdir -p "${RG_HOME}/pending"
+    ditto "${built}" "${pending}"
+    clean
+    nohup bash -c '
+      while pgrep -f "$1/Contents/MacOS/" >/dev/null 2>&1; do sleep 2; done
+      rm -rf "$1" && mv "$2" "$1" && xattr -dr com.apple.quarantine "$1" 2>/dev/null
+      rm -rf "$(dirname "$2")"
+      osascript -e "display notification \"Versão nova instalada. Abra o app de novo.\" with title \"RG Code\"" >/dev/null 2>&1
+    ' _ "${APP_PATH}" "${pending}" >/dev/null 2>&1 &
+    echo "${APP_NAME} está aberto: a versão nova foi preparada e entra quando você fechar o app (Cmd+Q)."
+    return 0
+  fi
   rm -rf "${APP_PATH}"
   ditto "${built}" "${APP_PATH}"
   xattr -dr com.apple.quarantine "${APP_PATH}" 2>/dev/null || true

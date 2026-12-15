@@ -322,6 +322,7 @@ import * as SourceControlDiscovery from "./sourceControl/SourceControlDiscovery.
 import * as OtlpEndpointCheck from "./observability/OtlpEndpointCheck.ts";
 import * as HttpClientService from "./httpClient/HttpClientService.ts";
 import * as DatabaseService from "./database/DatabaseService.ts";
+import * as WorkspaceToolsService from "./workspaceTools/WorkspaceToolsService.ts";
 import * as TextGenerators from "./textGeneration/TextGenerators.ts";
 import * as SourceControlRepositoryService from "./sourceControl/SourceControlRepositoryService.ts";
 import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
@@ -3432,6 +3433,7 @@ const layerWsRpc = (
         const otlpEndpointCheck = yield* OtlpEndpointCheck.OtlpEndpointCheck;
         const httpClient = yield* HttpClientService.HttpClientService;
         const database = yield* DatabaseService.DatabaseService;
+        const workspaceTools = yield* WorkspaceToolsService.WorkspaceToolsService;
         const textGenerators = yield* TextGenerators.TextGenerators;
         const sourceControlRepositories =
           yield* SourceControlRepositoryService.SourceControlRepositoryService;
@@ -4333,6 +4335,9 @@ const layerWsRpc = (
           [WS_METHODS.databaseSaveConnections]: (input) => database.saveConnections(input),
           [WS_METHODS.databaseQuery]: (input) => database.query(input),
           [WS_METHODS.databaseSchema]: (input) => database.schema(input.url),
+          [WS_METHODS.workspaceToolsDiscover]: (input) => workspaceTools.discover(input.projectId),
+          [WS_METHODS.workspaceToolsQuery]: (input) => workspaceTools.query(input),
+          [WS_METHODS.workspaceToolsSchema]: (input) => workspaceTools.schema(input),
           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
           [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
@@ -5164,8 +5169,13 @@ export const layer = Layer.unwrap(
                 Layer.succeed(IssueTrackerConnections.IssueTrackerConnections, issueTrackers),
               ),
               Layer.provide(OtlpEndpointCheck.layer),
-              Layer.provide(HttpClientService.layer),
-              Layer.provide(DatabaseService.layer),
+              Layer.provide(
+                Layer.mergeAll(
+                  HttpClientService.layer,
+                  DatabaseService.layer,
+                  WorkspaceToolsService.layer,
+                ),
+              ),
               Layer.provide(
                 Layer.succeed(
                   PullRequestReviewGuideService.PullRequestReviewGuideService,

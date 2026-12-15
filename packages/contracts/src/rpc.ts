@@ -448,6 +448,13 @@ import {
   DatabaseStorageError,
 } from "./database.ts";
 import {
+  WorkspaceDatabaseRef,
+  WorkspaceDiscoverInput,
+  WorkspaceDiscovery,
+  WorkspaceQueryInput,
+  WorkspaceToolsError,
+} from "./workspaceTools.ts";
+import {
   HostResourcesSnapshot,
   ResourceTelemetryHistory,
   ResourceTelemetryHistoryInput,
@@ -702,6 +709,9 @@ export const WS_METHODS = {
   databaseSaveConnections: "database.saveConnections",
   databaseQuery: "database.query",
   databaseSchema: "database.schema",
+  workspaceToolsDiscover: "workspaceTools.discover",
+  workspaceToolsQuery: "workspaceTools.query",
+  workspaceToolsSchema: "workspaceTools.schema",
   serverListTextGeneratorModels: "server.listTextGeneratorModels",
   serverPrepareTriage: "server.prepareTriage",
   serverSignalProcess: "server.signalProcess",
@@ -1368,6 +1378,24 @@ const WsDatabaseSchemaRpc = Rpc.make(WS_METHODS.databaseSchema, {
   payload: DatabaseSchemaInput,
   success: DatabaseSchemaResult,
   error: EnvironmentAuthorizationError,
+});
+
+const WsWorkspaceToolsDiscoverRpc = Rpc.make(WS_METHODS.workspaceToolsDiscover, {
+  payload: WorkspaceDiscoverInput,
+  success: WorkspaceDiscovery,
+  error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
+});
+
+const WsWorkspaceToolsQueryRpc = Rpc.make(WS_METHODS.workspaceToolsQuery, {
+  payload: WorkspaceQueryInput,
+  success: DatabaseQueryResult,
+  error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
+});
+
+const WsWorkspaceToolsSchemaRpc = Rpc.make(WS_METHODS.workspaceToolsSchema, {
+  payload: WorkspaceDatabaseRef,
+  success: DatabaseSchemaResult,
+  error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
 });
 
 const WsServerListTextGeneratorModelsRpc = Rpc.make(WS_METHODS.serverListTextGeneratorModels, {
@@ -2864,6 +2892,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsDatabaseSaveConnectionsRpc,
   WsDatabaseQueryRpc,
   WsDatabaseSchemaRpc,
+  WsWorkspaceToolsDiscoverRpc,
+  WsWorkspaceToolsQueryRpc,
+  WsWorkspaceToolsSchemaRpc,
   WsServerListTextGeneratorModelsRpc,
   WsServerPrepareTriageRpc,
   WsServerGetUsageSummaryRpc,

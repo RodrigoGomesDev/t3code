@@ -1,0 +1,80 @@
+import * as Schema from "effect/Schema";
+
+import { ProjectId } from "./baseSchemas.ts";
+import { DatabaseQueryResult, DatabaseSchemaResult } from "./database.ts";
+
+/** What a project's repos run on, read from their manifests. */
+export const WorkspaceRepoKind = Schema.Literals([
+  "nestjs",
+  "fastapi",
+  "nextjs",
+  "node",
+  "python",
+  "other",
+]);
+export type WorkspaceRepoKind = typeof WorkspaceRepoKind.Type;
+
+export const WorkspaceRepo = Schema.Struct({
+  name: Schema.String,
+  kind: WorkspaceRepoKind,
+  /** The repo's local dev URL, from its port setting, when it serves HTTP. */
+  localUrl: Schema.NullOr(Schema.String),
+  /** Path of the OpenAPI document on that server, when the framework publishes one. */
+  openApiPath: Schema.NullOr(Schema.String),
+});
+export type WorkspaceRepo = typeof WorkspaceRepo.Type;
+
+/** Where a database's credentials come from. Values never leave the server. */
+export const WorkspaceDatabaseSource = Schema.Literals(["env-url", "env-fields", "aws-secret"]);
+export type WorkspaceDatabaseSource = typeof WorkspaceDatabaseSource.Type;
+
+export const WorkspaceDatabase = Schema.Struct({
+  id: Schema.String,
+  repo: Schema.String,
+  label: Schema.String,
+  source: WorkspaceDatabaseSource,
+});
+export type WorkspaceDatabase = typeof WorkspaceDatabase.Type;
+
+export const WorkspaceEnvironment = Schema.Struct({
+  /** `local` for a repo's plain `.env`, otherwise the suffix of `.env.<name>`. */
+  name: Schema.String,
+  /** Production-like environments only ever run read-only queries. */
+  readOnly: Schema.Boolean,
+  databases: Schema.Array(WorkspaceDatabase),
+});
+export type WorkspaceEnvironment = typeof WorkspaceEnvironment.Type;
+
+export const WorkspaceDiscovery = Schema.Struct({
+  repos: Schema.Array(WorkspaceRepo),
+  environments: Schema.Array(WorkspaceEnvironment),
+});
+export type WorkspaceDiscovery = typeof WorkspaceDiscovery.Type;
+
+export const WorkspaceDiscoverInput = Schema.Struct({ projectId: ProjectId });
+export type WorkspaceDiscoverInput = typeof WorkspaceDiscoverInput.Type;
+
+export const WorkspaceDatabaseRef = Schema.Struct({
+  projectId: ProjectId,
+  environment: Schema.String,
+  databaseId: Schema.String,
+});
+export type WorkspaceDatabaseRef = typeof WorkspaceDatabaseRef.Type;
+
+export const WorkspaceQueryInput = Schema.Struct({
+  ...WorkspaceDatabaseRef.fields,
+  sql: Schema.String,
+  /** Ignored for read-only environments. */
+  allowWrites: Schema.Boolean,
+});
+export type WorkspaceQueryInput = typeof WorkspaceQueryInput.Type;
+
+export const WorkspaceQueryResult = DatabaseQueryResult;
+export type WorkspaceQueryResult = DatabaseQueryResult;
+export const WorkspaceSchemaResult = DatabaseSchemaResult;
+export type WorkspaceSchemaResult = DatabaseSchemaResult;
+
+export class WorkspaceToolsError extends Schema.TaggedError<WorkspaceToolsError>()(
+  "WorkspaceToolsError",
+  { message: Schema.String },
+) {}

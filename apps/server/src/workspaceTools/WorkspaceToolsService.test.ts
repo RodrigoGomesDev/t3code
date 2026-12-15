@@ -1,0 +1,152 @@
+import { assert, describe, it } from "@effect/vitest";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { ProjectId } from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import { FetchHttpClient } from "effect/http";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+
+import * as ProjectService from "../project/ProjectService.ts";
+import { parseDotenv } from "./parseDotenv.ts";
+import * as WorkspaceToolsService from "./WorkspaceToolsService.ts";
+
+const unexpected = (name: string) => () => Effect.die(new Error(`Unexpected call to ${name}`));
+const projectId = ProjectId.make("project-1");
+
+const withProject = (workspaceRoot: string) =>
+  Layer.succeed(
+    ProjectService.ProjectService,
+    ProjectService.ProjectService.of({
+      create: unexpected("create"),
+      bootstrap: unexpected("bootstrap"),
+      update: unexpected("update"),
+      finishClone: unexpected("finishClone"),
+      delete: unexpected("delete"),
+      getById: unexpected("getById"),
+      getByWorkspaceRoot: unexpected("getByWorkspaceRoot"),
+      workspaceScanDirectory: unexpected("workspaceScanDirectory"),
+      snapshot: Effect.die(new Error("Unexpected call to snapshot")),
+      listPage: unexpected("listPage"),
+      getShell: () =>
+        Effect.succeedSome({
+          id: projectId,
+          title: "Company",
+          workspaceRoot,
+          defaultModelSelection: null,
+          scripts: [],
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        }),
+      listShells: unexpected("listShells"),
+      topologyRevision: Effect.die(new Error("Unexpected call to topologyRevision")),
+    }),
+  );
+
+const fixture = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped();
+  const write = (file: string, text: string) =>
+    fs
+      .makeDirectory(path.dirname(path.join(root, file)), { recursive: true })
+      .pipe(Effect.andThen(fs.writeFileString(path.join(root, file), text)));
+  yield* write("api/.git/HEAD", "ref: refs/heads/main\n");
+  yield* write("api/package.json", '{"dependencies":{"@nestjs/core":"10"}}');
+  yield* write("api/src/main.ts", "SwaggerModule.setup('/docs/swagger', app, document);\n");
+  yield* write("api/.env", "PORT=3333\nDATABASE_URL=postgres://u:p@localhost:5432/app\n");
+  yield* write("api/.env.example", "DATABASE_URL=postgres://example\n");
+  yield* write(
+    "api/.env.production",
+    "AWS_SECRET_NAME=prod/app\nAWS_ACCESS_KEY_ID=AKIA\nAWS_SECRET_ACCESS_KEY=secret\nAWS_REGION=sa-east-1\n",
+  );
+  yield* write("reports/.git/HEAD", "ref: refs/heads/main\n");
+  yield* write("reports/pyproject.toml", '[tool.poetry.dependencies]\nfastapi = "^0.110"\n');
+  yield* write(
+    "reports/.env",
+    'DATABASE_HOST=localhost\nDATABASE_NAME=reports\nDATABASE_USERNAME=me\nDATABASE_PASSWORD="p@ss"\n',
+  );
+  yield* write("web/.git/HEAD", "ref: refs/heads/main\n");
+  yield* write(
+    "web/package.json",
+    '{"scripts":{"dev":"next dev -p 3001"},"dependencies":{"next":"14"}}',
+  );
+  yield* write("notes/readme.md", "not a repo");
+  return root;
+});
+
+const provide = (root: string) =>
+  Effect.provide(
+    WorkspaceToolsService.layer.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          withProject(root),
+          NodeServices.layer,
+          NodeCrypto.layer,
+          FetchHttpClient.layer,
+        ),
+      ),
+    ),
+  );
+
+describe("WorkspaceToolsService", () => {
+  it.effect("discovers repos, environments and their databases without exposing values", () =>
+    Effect.gen(function* () {
+      const root = yield* fixture;
+      const discovery = yield* Effect.gen(function* () {
+        const service = yield* WorkspaceToolsService.WorkspaceToolsService;
+        return yield* service.discover(projectId);
+      }).pipe(provide(root));
+
+      assert.deepStrictEqual(discovery.repos, [
+        {
+          name: "api",
+          kind: "nestjs",
+          localUrl: "http://localhost:3333",
+          openApiPath: "/docs/swagger-json",
+        },
+        {
+          name: "reports",
+          kind: "fastapi",
+          localUrl: "http://localhost:8000",
+          openApiPath: "/openapi.json",
+        },
+        { name: "web", kind: "nextjs", localUrl: "http://localhost:3001", openApiPath: null },
+      ]);
+      assert.deepStrictEqual(
+        discovery.environments.map(({ name, readOnly, databases }) => ({
+          name,
+          readOnly,
+          databases: databases.map((database) => database.id),
+        })),
+        [
+          { name: "local", readOnly: false, databases: ["api:env-url", "reports:env-fields"] },
+          { name: "production", readOnly: true, databases: ["api:aws-secret"] },
+        ],
+      );
+      assert.notInclude(JSON.stringify(discovery), "p@ss");
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it("builds a connection URL from separate fields", () => {
+    assert.strictEqual(
+      WorkspaceToolsService.databaseUrlFromFields({
+        host: "db",
+        name: "app",
+        user: "me",
+        password: "p@ss",
+      }),
+      "postgres://me:p%40ss@db:5432/app",
+    );
+    assert.isTrue(WorkspaceToolsService.isReadOnlyEnvironment("pre-prod"));
+    assert.isFalse(WorkspaceToolsService.isReadOnlyEnvironment("homolog"));
+  });
+
+  it("parses dotenv files", () => {
+    assert.deepStrictEqual(
+      parseDotenv("# c\nexport A=1\nB=\"two words\"\nC=three # note\nD='x#y'\n"),
+      { A: "1", B: "two words", C: "three", D: "x#y" },
+    );
+  });
+});

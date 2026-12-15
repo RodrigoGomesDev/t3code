@@ -2681,6 +2681,18 @@ export function createServerEnvironmentAtoms<R, E>(
         key: ({ environmentId, input }) => `${environmentId}:${input.projectId}`,
       },
     }),
+    workspaceToolsDiscover: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:workspace-tools:discover",
+      tag: WS_METHODS.workspaceToolsDiscover,
+    }),
+    workspaceToolsQuery: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:workspace-tools:query",
+      tag: WS_METHODS.workspaceToolsQuery,
+    }),
+    workspaceToolsSchema: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:workspace-tools:schema",
+      tag: WS_METHODS.workspaceToolsSchema,
+    }),
     databaseQuery: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:database:query",
       tag: WS_METHODS.databaseQuery,
