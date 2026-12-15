@@ -11,6 +11,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import {
+  ArrowLeftIcon,
   BuildingIcon,
   DatabaseIcon,
   FileTextIcon,
@@ -255,7 +256,13 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
 
   return (
     <div className="flex min-h-0 flex-1">
-      <section className="flex min-h-0 w-56 shrink-0 flex-col border-r">
+      {/* On a phone one side shows at a time: the list, or what was picked in it. */}
+      <section
+        className={cn(
+          "flex min-h-0 shrink-0 flex-col max-md:w-full md:w-56 md:border-r",
+          selection !== null && "max-md:hidden",
+        )}
+      >
         <div className="flex flex-col gap-2 border-b p-3">
           <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
             <T>Environment</T>
@@ -345,7 +352,18 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
           </Button>
         </div>
       </section>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        className={cn(
+          "flex min-h-0 min-w-0 flex-1 flex-col",
+          selection === null && "max-md:hidden",
+        )}
+      >
+        <div className="flex shrink-0 items-center border-b px-2 py-1 md:hidden">
+          <Button size="xs" variant="ghost" onClick={() => setSelection(null)}>
+            <ArrowLeftIcon />
+            <T>APIs and databases</T>
+          </Button>
+        </div>
         {selectedRepo !== undefined && envName !== null ? (
           <ApiView
             key={`${selectedRepo.name}:${envName}`}
@@ -665,8 +683,8 @@ function ApiView(props: {
   );
 
   return (
-    <div className="flex min-h-0 flex-1">
-      <div className="flex min-h-0 w-72 shrink-0 flex-col border-r">
+    <div className="flex min-h-0 flex-1 max-md:flex-col">
+      <div className="flex min-h-0 shrink-0 flex-col max-md:max-h-[45%] max-md:border-b md:w-72 md:border-r">
         <div className="flex flex-col gap-1.5 border-b p-2">
           <div className="flex items-center gap-1.5">
             <Input

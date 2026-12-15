@@ -215,8 +215,8 @@ export function DatabaseView(props: {
   const shownResult = output.kind === "single" ? output.result : null;
 
   return (
-    <div className="flex min-h-0 flex-1">
-      <div className="flex min-h-0 w-72 shrink-0 flex-col border-r">
+    <div className="flex min-h-0 flex-1 max-md:flex-col">
+      <div className="flex min-h-0 shrink-0 flex-col max-md:max-h-[45%] max-md:border-b md:w-72 md:border-r">
         <div className="flex items-center gap-1 border-b px-2 py-1.5">
           <ToggleGroup
             aria-label={gt`Side list`}

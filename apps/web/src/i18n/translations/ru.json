@@ -25390,5 +25390,6 @@
   "e4c33052ac3f3152": "Log in",
   "ade541bd0cd2726f": "Kov sends this body to the login route and keeps the token it returns. It is saved on this machine only, and resent by itself when a request answers 401.",
   "7e4cf124ede6e18d": "Save and log in",
-  "b3866d8a4adec68c": "Forget login"
+  "b3866d8a4adec68c": "Forget login",
+  "bc7d33a691f6dd17": "APIs and databases"
 }

@@ -235,8 +235,8 @@ function AccessSearch(props: { target: DatabaseTarget; model: AccessModel }) {
   ).join(", ");
 
   return (
-    <div className="flex min-h-0 flex-1">
-      <div className="flex min-h-0 w-80 shrink-0 flex-col border-r">
+    <div className="flex min-h-0 flex-1 max-md:flex-col">
+      <div className="flex min-h-0 shrink-0 flex-col max-md:max-h-[45%] max-md:border-b md:w-80 md:border-r">
         <form
           className="flex flex-col gap-1.5 border-b p-2"
           onSubmit={(event) => {
