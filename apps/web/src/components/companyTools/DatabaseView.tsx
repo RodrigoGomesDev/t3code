@@ -62,7 +62,9 @@ export function DatabaseView(props: {
 }) {
   const gt = useGT();
   const { environmentId, projectId } = props;
-  const ref = { projectId, environment: props.envName, databaseId: props.database.id };
+  const envName = props.envName;
+  const databaseId = props.database.id;
+  const ref = { projectId, environment: envName, databaseId };
   const historyKey = `${projectId}:${props.database.id}`;
   const readSchema = useAtomCommand(serverEnvironment.workspaceToolsSchema);
   const runQuery = useAtomCommand(serverEnvironment.workspaceToolsQuery);
@@ -97,12 +99,31 @@ export function DatabaseView(props: {
     };
   }, [environmentId, projectId, getSavedQueries]);
 
+  const unreachableMessage = gt`Could not reach this database.`;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- lists the database's tables as soon as it opens.
+  useEffect(() => {
+    let cancelled = false;
+    void readSchema({
+      environmentId,
+      input: { projectId, environment: envName, databaseId },
+    }).then((response) => {
+      if (cancelled) return;
+      if (response._tag !== "Success") setSchemaError(unreachableMessage);
+      else if (response.value._tag === "Failed") setSchemaError(response.value.message);
+      else setTables(response.value.tables);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [environmentId, projectId, envName, databaseId, readSchema, unreachableMessage]);
+
   const loadTables = async () => {
     setTables(null);
     setSchemaError(null);
     const response = await readSchema({ environmentId, input: ref });
     if (response._tag !== "Success") {
-      setSchemaError(gt`Could not reach this database.`);
+      setSchemaError(unreachableMessage);
       return;
     }
     if (response.value._tag === "Failed") setSchemaError(response.value.message);

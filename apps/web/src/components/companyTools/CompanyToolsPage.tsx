@@ -244,7 +244,7 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
 
   return (
     <div className="flex min-h-0 flex-1">
-      <section className="flex min-h-0 w-72 shrink-0 flex-col border-r">
+      <section className="flex min-h-0 w-56 shrink-0 flex-col border-r">
         <div className="flex flex-col gap-2 border-b p-3">
           <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
             <T>Environment</T>
@@ -414,6 +414,18 @@ function ToolsHelp() {
   );
 }
 
+/** GET reads, POST creates, PUT/PATCH change, DELETE removes: a color per kind, for scanning. */
+const methodTone = (method: HttpClientMethod) =>
+  method === "GET"
+    ? "text-success-foreground"
+    : method === "POST"
+      ? "text-info-foreground"
+      : method === "PUT" || method === "PATCH"
+        ? "text-warning-foreground"
+        : method === "DELETE"
+          ? "text-destructive-foreground"
+          : "text-muted-foreground";
+
 function NavRow(props: {
   icon: React.ReactNode;
   title: string;
@@ -557,7 +569,7 @@ function ApiView(props: {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div className="flex min-h-0 w-80 shrink-0 flex-col border-r">
+      <div className="flex min-h-0 w-72 shrink-0 flex-col border-r">
         <div className="flex flex-col gap-1.5 border-b p-2">
           <div className="flex items-center gap-1.5">
             <Input
@@ -605,8 +617,13 @@ function ApiView(props: {
             </div>
           ) : (
             <ul className="flex flex-col p-1">
-              {visible.map((endpoint) => (
+              {visible.map((endpoint, index) => (
                 <li key={`${endpoint.method} ${endpoint.path}`}>
+                  {endpoint.tag !== "" && endpoint.tag !== visible[index - 1]?.tag ? (
+                    <span className="block px-2 pt-2 pb-0.5 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+                      {endpoint.tag}
+                    </span>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => pick(endpoint)}
@@ -616,7 +633,12 @@ function ApiView(props: {
                     )}
                   >
                     <span className="flex items-center gap-2 text-sm">
-                      <span className="w-12 shrink-0 font-mono text-2xs text-muted-foreground">
+                      <span
+                        className={cn(
+                          "w-12 shrink-0 font-mono text-2xs",
+                          methodTone(endpoint.method),
+                        )}
+                      >
                         {endpoint.method}
                       </span>
                       <span className="truncate font-mono text-xs">{endpoint.path}</span>
