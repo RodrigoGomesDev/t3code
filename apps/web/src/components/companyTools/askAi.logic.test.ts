@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  apiClientPrompt,
+  ASK_AI_TYPES_CHARS,
   ASK_AI_BODY_CHARS,
   ASK_AI_TABLE_ROWS,
   databaseResultPrompt,
@@ -102,5 +104,21 @@ describe("ask AI drafts", () => {
     expect(prompt).toContain("| admin |");
     expect(prompt).toContain("- public.memberships: failed (denied)");
     expect(prompt).not.toContain("read-only");
+  });
+
+  it("asks for a frontend client with the routes and a capped copy of the types", () => {
+    const prompt = apiClientPrompt({
+      repo: "api",
+      routes: ["GET /users/{id}"],
+      typeScript: "export interface User {}\n",
+    });
+    expect(prompt).toContain("- `GET /users/{id}`");
+    expect(prompt).toContain("```ts\nexport interface User {}\n```");
+    const long = apiClientPrompt({
+      repo: "api",
+      routes: [],
+      typeScript: "x".repeat(ASK_AI_TYPES_CHARS + 10),
+    });
+    expect(long).toContain("cut off");
   });
 });

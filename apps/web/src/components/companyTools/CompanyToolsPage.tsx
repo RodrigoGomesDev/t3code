@@ -12,6 +12,7 @@ import { T, useGT } from "gt-react";
 import {
   BuildingIcon,
   DatabaseIcon,
+  FileTextIcon,
   InfoIcon,
   LockIcon,
   RefreshCwIcon,
@@ -43,6 +44,8 @@ import {
 } from "../WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { type ApiEndpoint, fillPath, parseOpenApi } from "./openApi";
+import { filterOperations, operationKey, parseContract } from "./apiContract";
+import { ApiContractView } from "./ApiContractView";
 import {
   pickEnvironmentName,
   readLastToolsProject,
@@ -449,8 +452,12 @@ function ApiView(props: {
   );
   const [token, setToken] = useState(() => readStoredToken(tokenKey));
   const [endpoints, setEndpoints] = useState<ReadonlyArray<ApiEndpoint> | null>(null);
+  const [specText, setSpecText] = useState<string | null>(null);
   const [specError, setSpecError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
+  const [mode, setMode] = useState<"test" | "contract">("test");
+  // `METHOD /path/{param}` of the route last picked, as the OpenAPI document writes it.
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
   const [method, setMethod] = useState<HttpClientMethod>("GET");
   const [path, setPath] = useState("");
   const [body, setBody] = useState("");
@@ -496,6 +503,7 @@ function ApiView(props: {
         setSpecError(`HTTP ${response.value.status}`);
         return;
       }
+      setSpecText(response.value.body);
       setEndpoints(parseOpenApi(response.value.body));
     });
     return () => {
@@ -504,6 +512,7 @@ function ApiView(props: {
   }, [environmentId, send, specRequest, offlineMessage]);
 
   const pick = (endpoint: ApiEndpoint) => {
+    setPickedKey(operationKey(endpoint));
     setMethod(endpoint.method);
     setPath(fillPath(endpoint.path));
     setBody(endpoint.bodyExample);
@@ -536,6 +545,7 @@ function ApiView(props: {
     );
   };
 
+  const contract = specText === null ? null : parseContract(specText);
   const needle = filter.trim().toLowerCase();
   const visible = (endpoints ?? []).filter(
     (endpoint) =>
@@ -602,7 +612,7 @@ function ApiView(props: {
                     onClick={() => pick(endpoint)}
                     className={cn(
                       "flex w-full flex-col rounded-md px-2 py-1 text-left hover:bg-accent",
-                      method === endpoint.method && path === fillPath(endpoint.path) && "bg-accent",
+                      pickedKey === operationKey(endpoint) && "bg-accent",
                     )}
                   >
                     <span className="flex items-center gap-2 text-sm">
@@ -624,65 +634,108 @@ function ApiView(props: {
         </ScrollArea>
       </div>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <form
-          className="flex shrink-0 flex-col gap-2 border-b p-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run();
-          }}
-        >
-          <div className="flex items-center gap-1.5">
-            <span className="w-16 shrink-0 font-mono text-sm">{method}</span>
-            <Input
-              size="sm"
-              value={path}
-              placeholder={gt`Pick a route on the left`}
-              aria-label={gt`Path`}
-              onChange={(event) => setPath(event.target.value)}
-            />
-            <Button size="xs" type="submit" disabled={sending || path === ""}>
-              {sending ? <Spinner /> : <SendIcon />}
-              <T>Send</T>
-            </Button>
-          </div>
-          {method !== "GET" && method !== "HEAD" ? (
-            <Textarea
-              size="sm"
-              rows={8}
-              value={body}
-              aria-label={gt`Request body`}
-              onChange={(event) => setBody(event.target.value)}
-            />
-          ) : null}
-        </form>
-        {result !== null && sent !== null && !sending ? (
-          <div className="flex shrink-0 justify-end border-b px-2 py-1">
-            <AskAiButton
+        <div className="flex shrink-0 items-center border-b px-2 py-1">
+          <ToggleGroup
+            aria-label={gt`Mode`}
+            value={[mode]}
+            onValueChange={(next) => {
+              const value = next[0];
+              if (value === "test" || value === "contract") setMode(value);
+            }}
+          >
+            <Toggle value="test">
+              <SendIcon />
+              <T>Test</T>
+            </Toggle>
+            <Toggle value="contract">
+              <FileTextIcon />
+              <T>Contract</T>
+            </Toggle>
+          </ToggleGroup>
+        </div>
+        {mode === "contract" ? (
+          contract === null || specText === null ? (
+            <p className="m-auto p-6 text-center text-muted-foreground text-sm">
+              {specError ?? <T>The contract appears once the API's routes load.</T>}
+            </p>
+          ) : (
+            <ApiContractView
               environmentId={environmentId}
               projectId={props.projectId}
-              prompt={() =>
-                httpResponsePrompt({
-                  envName: props.envName,
-                  repo: props.repo.name,
-                  baseUrl: sent.baseUrl,
-                  method: sent.method,
-                  path: sent.path,
-                  requestBody: sent.body,
-                  sentToken: sent.sentToken,
-                  result,
-                })
+              repoName={props.repo.name}
+              baseUrl={baseUrl}
+              rawSpec={specText}
+              contract={contract}
+              operations={filterOperations(contract.operations, filter)}
+              selected={
+                contract.operations.find((operation) => operationKey(operation) === pickedKey) ??
+                null
               }
+            />
+          )
+        ) : (
+          <>
+            <form
+              className="flex shrink-0 flex-col gap-2 border-b p-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void run();
+              }}
             >
-              <T>Ask AI about this response</T>
-            </AskAiButton>
-          </div>
-        ) : null}
-        <HttpClientResponse
-          result={result}
-          tab="body"
-          onTabChange={() => undefined}
-          sending={sending}
-        />
+              <div className="flex items-center gap-1.5">
+                <span className="w-16 shrink-0 font-mono text-sm">{method}</span>
+                <Input
+                  size="sm"
+                  value={path}
+                  placeholder={gt`Pick a route on the left`}
+                  aria-label={gt`Path`}
+                  onChange={(event) => setPath(event.target.value)}
+                />
+                <Button size="xs" type="submit" disabled={sending || path === ""}>
+                  {sending ? <Spinner /> : <SendIcon />}
+                  <T>Send</T>
+                </Button>
+              </div>
+              {method !== "GET" && method !== "HEAD" ? (
+                <Textarea
+                  size="sm"
+                  rows={8}
+                  value={body}
+                  aria-label={gt`Request body`}
+                  onChange={(event) => setBody(event.target.value)}
+                />
+              ) : null}
+            </form>
+            {result !== null && sent !== null && !sending ? (
+              <div className="flex shrink-0 justify-end border-b px-2 py-1">
+                <AskAiButton
+                  environmentId={environmentId}
+                  projectId={props.projectId}
+                  prompt={() =>
+                    httpResponsePrompt({
+                      envName: props.envName,
+                      repo: props.repo.name,
+                      baseUrl: sent.baseUrl,
+                      method: sent.method,
+                      path: sent.path,
+                      requestBody: sent.body,
+                      sentToken: sent.sentToken,
+                      result,
+                    })
+                  }
+                >
+                  <T>Ask AI about this response</T>
+                </AskAiButton>
+              </div>
+            ) : null}
+            <HttpClientResponse
+              result={result}
+              tab="body"
+              onTabChange={() => undefined}
+              sending={sending}
+            />
+          </>
+        )}
       </div>
     </div>
   );

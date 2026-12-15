@@ -49,3 +49,13 @@ export const csvFileName = (label: string, now: Date) => {
   const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
   return `${slug === "" ? "query" : slug}-${stamp}.csv`;
 };
+
+/** Saves `contents` through the browser's download, as `fileName`. */
+export const downloadText = (fileName: string, contents: string, type: string) => {
+  const url = URL.createObjectURL(new Blob([contents], { type }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+};

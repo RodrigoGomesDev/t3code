@@ -5,16 +5,14 @@ import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
-import { csvFileName, type ExportTable, toCsv, toJson, toMarkdown } from "./databaseExport.logic";
-
-const downloadText = (fileName: string, contents: string, type: string) => {
-  const url = URL.createObjectURL(new Blob([contents], { type }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
-};
+import {
+  csvFileName,
+  downloadText,
+  type ExportTable,
+  toCsv,
+  toJson,
+  toMarkdown,
+} from "./databaseExport.logic";
 
 export function DatabaseResultExport(props: { table: ExportTable; name: string }) {
   const gt = useGT();

@@ -158,3 +158,27 @@ export const userAccessPrompt = (input: {
     "",
   ].join("\n");
 };
+
+export const ASK_AI_TYPES_CHARS = 12_000;
+
+export const apiClientPrompt = (input: {
+  readonly repo: string;
+  readonly routes: ReadonlyArray<string>;
+  readonly typeScript: string;
+}) => {
+  const types =
+    input.typeScript.length > ASK_AI_TYPES_CHARS
+      ? `${input.typeScript.slice(0, ASK_AI_TYPES_CHARS)}\n// … cut off; read the full contract with kov_http_request on the API's OpenAPI document.`
+      : input.typeScript;
+  return [
+    `Write a typed frontend client for these routes of the \`${input.repo}\` API, using the types below from its OpenAPI contract (exported from Kov's Tools page):`,
+    "",
+    ...input.routes.map((route) => `- \`${route}\``),
+    "",
+    fence("ts", types.trimEnd()),
+    "",
+    "Ask me which frontend repo, HTTP library and folder to use if it is not clear from the project.",
+    "",
+    "",
+  ].join("\n");
+};
