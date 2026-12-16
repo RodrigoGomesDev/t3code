@@ -699,6 +699,29 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "cloud-logs": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                "=1": "Read logs",
+                other: part`Read logs ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                "=1": "Tried to read logs",
+                other: part`Tried to read logs ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "database-query": {
       const count = selected.length;
       label = done

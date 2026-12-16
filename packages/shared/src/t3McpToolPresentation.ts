@@ -54,6 +54,7 @@ export type T3McpToolSummaryAction =
   | "database-schema"
   | "database-query"
   | "http-request"
+  | "cloud-logs"
   | "environment-read"
   | "environment-links"
   | "environment-link"
@@ -476,6 +477,8 @@ const T3_MCP_TOOL_DEFINITIONS = {
   kov_db_schema: tool(["Read", "Reading", "Read", "a database schema"], "database-schema"),
   kov_db_query: tool(["Query", "Querying", "Queried", "a database"], "database-query"),
   kov_http_request: tool(["Send", "Sending", "Sent", "an HTTP request"], "http-request", "browser"),
+  kov_log_groups: tool(["List", "Listing", "Listed", "log groups"], "cloud-logs"),
+  kov_logs: tool(["Read", "Reading", "Read", "logs"], "cloud-logs"),
   t3_attachment_prepare_upload: tool(
     ["Prepare", "Preparing", "Prepared", "an attachment upload"],
     "attachment-prepare",

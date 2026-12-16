@@ -89,6 +89,7 @@ import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
 import { KovToolkit } from "./toolkits/kov/tools.ts";
 import * as KovHandlers from "./toolkits/kov/handlers.ts";
 import * as HttpClientService from "../httpClient/HttpClientService.ts";
+import * as CloudWatchLogsService from "../workspaceTools/CloudWatchLogsService.ts";
 import * as WorkspaceToolsService from "../workspaceTools/WorkspaceToolsService.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import * as ProjectHandlers from "./toolkits/project/handlers.ts";
@@ -1613,7 +1614,13 @@ const layerThemeToolkit = servedToolkitRegistration(ThemeToolkit, ThemeHandlers.
 
 // Kov fork: agents query the project's databases and APIs.
 const layerKovToolkit = servedToolkitRegistration(KovToolkit, KovHandlers.layer).pipe(
-  Layer.provide(Layer.mergeAll(HttpClientService.layer, WorkspaceToolsService.layer)),
+  Layer.provide(
+    Layer.mergeAll(
+      HttpClientService.layer,
+      WorkspaceToolsService.layer,
+      CloudWatchLogsService.layer,
+    ),
+  ),
 );
 
 export const layerProjectRegistration = servedToolkitRegistration(

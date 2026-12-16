@@ -7,6 +7,7 @@ import {
   type RuntimeMode,
   ThreadId,
   type WorkspaceDatabaseRef,
+  type WorkspaceLogsInput,
   type WorkspaceQueryInput,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -16,6 +17,7 @@ import * as Stream from "effect/Stream";
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
 import * as HttpClientService from "../../../httpClient/HttpClientService.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as CloudWatchLogsService from "../../../workspaceTools/CloudWatchLogsService.ts";
 import * as WorkspaceToolsService from "../../../workspaceTools/WorkspaceToolsService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
@@ -31,6 +33,7 @@ const state = {
   queries: [] as Array<WorkspaceQueryInput>,
   schemas: [] as Array<WorkspaceDatabaseRef>,
   requests: [] as Array<HttpClientSendInput>,
+  logs: [] as Array<WorkspaceLogsInput>,
 };
 
 const unexpected = (name: string) => () => Effect.die(new Error(`Unexpected call to ${name}`));
@@ -39,6 +42,7 @@ const layerServices = Layer.mergeAll(
   Layer.succeed(
     WorkspaceToolsService.WorkspaceToolsService,
     WorkspaceToolsService.WorkspaceToolsService.of({
+      labels: unexpected("labels"),
       discover: (id) =>
         Effect.succeed({
           repos: [
@@ -85,6 +89,30 @@ const layerServices = Layer.mergeAll(
           rowCount: 250,
           truncated: false,
           durationMs: 4,
+        });
+      },
+    }),
+  ),
+  Layer.succeed(
+    CloudWatchLogsService.CloudWatchLogsService,
+    CloudWatchLogsService.CloudWatchLogsService.of({
+      logGroups: ({ environment }) =>
+        Effect.succeed(
+          environment === "production"
+            ? { _tag: "Groups", groups: ["/ecs/api-prod"] }
+            : { _tag: "Failed", message: "No AWS_PROFILE in .kov/env/local.env." },
+        ),
+      logs: (input) => {
+        state.logs.push(input);
+        return Effect.succeed({
+          _tag: "Events",
+          events: Array.from({ length: 250 }, (_, index) => ({
+            id: String(index),
+            timestamp: Date.UTC(2026, 11, 16, 12, 0, 0),
+            stream: "api/1",
+            message: index === 0 ? `${"y".repeat(5_000)}\n` : "ERROR boom\n",
+          })),
+          truncated: false,
         });
       },
     }),
@@ -274,6 +302,56 @@ it.layer(layerTest)("Kov MCP tools", (it) => {
       });
       const body = (result as { readonly body: string }).body;
       expect(body).toBe("é".repeat(KovHandlers.MAX_HTTP_BODY_BYTES / 2));
+    }),
+  );
+
+  it.effect("log tools list groups and return capped events, full access only", () =>
+    Effect.gen(function* () {
+      state.logs = [];
+      expect(yield* call("kov_log_groups", { environment: "production" })).toEqual({
+        groups: ["/ecs/api-prod"],
+      });
+      expect(yield* call("kov_log_groups", { environment: "local" })).toMatchObject({
+        _tag: "OrchestratorMcpFailure",
+        message: "No AWS_PROFILE in .kov/env/local.env.",
+      });
+      expect(
+        yield* call(
+          "kov_logs",
+          { environment: "production", logGroup: "/ecs/api-prod" },
+          { runtimeMode: "approval-required" },
+        ),
+      ).toMatchObject({ _tag: "OrchestratorMcpFailure", code: "capability_denied" });
+      expect(state.logs).toEqual([]);
+
+      const result = yield* call("kov_logs", {
+        environment: "production",
+        logGroup: "/ecs/api-prod",
+        filterPattern: "ERROR",
+        limit: 999,
+      });
+      expect(state.logs).toEqual([
+        {
+          projectId,
+          environment: "production",
+          logGroup: "/ecs/api-prod",
+          filterPattern: "ERROR",
+          minutes: 60,
+          limit: KovHandlers.MAX_LOG_EVENTS,
+        },
+      ]);
+      const { events, truncated } = result as {
+        readonly events: ReadonlyArray<{ time: string; stream: string; message: string }>;
+        readonly truncated: boolean;
+      };
+      expect(truncated).toBe(true);
+      expect(events).toHaveLength(KovHandlers.MAX_LOG_EVENTS);
+      expect(events[0]?.message).toBe(`${"y".repeat(KovHandlers.MAX_LOG_MESSAGE_CHARS)}…`);
+      expect(events[1]).toEqual({
+        time: "2026-12-16T12:00:00.000Z",
+        stream: "api/1",
+        message: "ERROR boom",
+      });
     }),
   );
 });

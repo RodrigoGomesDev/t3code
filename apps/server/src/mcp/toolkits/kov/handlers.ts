@@ -4,9 +4,11 @@ import {
   type ProjectId,
   type WorkspaceToolsError,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import * as HttpClientService from "../../../httpClient/HttpClientService.ts";
+import * as CloudWatchLogsService from "../../../workspaceTools/CloudWatchLogsService.ts";
 import * as WorkspaceToolsService from "../../../workspaceTools/WorkspaceToolsService.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { assertLiveCaller, loadCaller } from "../../threadAccess.ts";
@@ -15,6 +17,10 @@ import { KovToolkit } from "./tools.ts";
 export const MAX_QUERY_ROWS = 200;
 export const MAX_CELL_CHARS = 2_000;
 export const MAX_HTTP_BODY_BYTES = 20 * 1024;
+export const MAX_LOG_EVENTS = 200;
+export const MAX_LOG_MESSAGE_CHARS = 4_000;
+const DEFAULT_LOG_MINUTES = 60;
+const DEFAULT_LOG_EVENTS = 100;
 
 /** Headers an agent acts on; cookies and the rest stay out of its context. */
 const KEPT_RESPONSE_HEADERS = new Set([
@@ -86,8 +92,12 @@ export const formatTables = (tables: ReadonlyArray<DatabaseTable>) =>
     )
     .join("\n");
 
-const clipCell = (cell: string | null) =>
-  cell !== null && cell.length > MAX_CELL_CHARS ? `${cell.slice(0, MAX_CELL_CHARS)}…` : cell;
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
+
+const clipCell = (cell: string | null) => (cell === null ? null : clip(cell, MAX_CELL_CHARS));
+
+const failed = (message: string) =>
+  new OrchestratorMcpFailure({ code: "orchestration_error", message });
 
 const clipBody = (body: string) => {
   const bytes = Buffer.from(body, "utf8");
@@ -188,6 +198,43 @@ export const layer = McpToolAccess.toLayer(KovToolkit, {
         bodyBytes: result.bodyBytes,
         bodyTruncated: clipped || result.bodyTruncated,
         durationMs: result.durationMs,
+      };
+    }),
+  ),
+  kov_log_groups: McpToolAccess.readsAsCaller((input) =>
+    Effect.gen(function* () {
+      const projectId = yield* callerProject({ fullAccess: true });
+      const logs = yield* CloudWatchLogsService.CloudWatchLogsService;
+      const result = yield* logs
+        .logGroups({ projectId, environment: input.environment })
+        .pipe(workspaceFailure);
+      if (result._tag === "Failed") return yield* failed(result.message);
+      return { groups: result.groups };
+    }),
+  ),
+  kov_logs: McpToolAccess.readsAsCaller((input) =>
+    Effect.gen(function* () {
+      const projectId = yield* callerProject({ fullAccess: true });
+      const logs = yield* CloudWatchLogsService.CloudWatchLogsService;
+      const limit = Math.min(input.limit ?? DEFAULT_LOG_EVENTS, MAX_LOG_EVENTS);
+      const result = yield* logs
+        .logs({
+          projectId,
+          environment: input.environment,
+          logGroup: input.logGroup,
+          filterPattern: input.filterPattern ?? "",
+          minutes: input.minutes ?? DEFAULT_LOG_MINUTES,
+          limit,
+        })
+        .pipe(workspaceFailure);
+      if (result._tag === "Failed") return yield* failed(result.message);
+      return {
+        events: result.events.slice(0, MAX_LOG_EVENTS).map((event) => ({
+          time: DateTime.formatIso(DateTime.makeUnsafe(event.timestamp)),
+          stream: event.stream,
+          message: clip(event.message.trimEnd(), MAX_LOG_MESSAGE_CHARS),
+        })),
+        truncated: result.truncated || result.events.length > MAX_LOG_EVENTS,
       };
     }),
   ),

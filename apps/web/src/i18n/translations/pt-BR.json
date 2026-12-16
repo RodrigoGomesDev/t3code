@@ -1,4 +1,14 @@
 {
+  "84812193fb7b65df": [
+    ["count", "plural", { "=1": "Leu logs", "other": ["Leu logs ", ["count"], " vezes"] }]
+  ],
+  "e56df4f29efeb2f9": [
+    [
+      "count",
+      "plural",
+      { "=1": "Tentou ler logs", "other": ["Tentou ler logs ", ["count"], " vezes"] }
+    ]
+  ],
   "dc3f8f15b9ea8583": "Conexões manuais",
   "d0934ec2163eca97": "Escolha um banco",
   "3c04be0f4d170be9": "Conexões manuais",

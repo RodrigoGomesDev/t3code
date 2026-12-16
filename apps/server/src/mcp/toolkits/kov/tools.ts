@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
 
 import * as HttpClientService from "../../../httpClient/HttpClientService.ts";
+import * as CloudWatchLogsService from "../../../workspaceTools/CloudWatchLogsService.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as WorkspaceToolsService from "../../../workspaceTools/WorkspaceToolsService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -15,6 +16,7 @@ const shared = {
     ThreadManagementService.ThreadManagementService,
     WorkspaceToolsService.WorkspaceToolsService,
     HttpClientService.HttpClientService,
+    CloudWatchLogsService.CloudWatchLogsService,
   ],
 };
 
@@ -28,7 +30,7 @@ const DatabaseRef = {
 const WorkspaceDiscoverTool = Tool.make("kov_workspace_discover", {
   ...shared,
   description:
-    "List this thread's project repos (kind, local dev URL, OpenAPI path) and environments with their database ids. Credentials stay on the server. Call before kov_db_schema, kov_db_query, or kov_http_request.",
+    "List this thread's project repos (kind, local dev URL, OpenAPI path) and environments with their database ids. Credentials stay on the server. An environment with `awsProfile` has CloudWatch logs (kov_log_groups, kov_logs). Call before kov_db_schema, kov_db_query, kov_http_request, or the log tools.",
   success: WorkspaceDiscovery,
 })
   .annotate(Tool.Readonly, true)
@@ -95,9 +97,58 @@ const HttpRequestTool = Tool.make("kov_http_request", {
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
+const LogEnvironment = {
+  environment: Schema.String.annotate({
+    description: "Environment name from kov_workspace_discover whose `awsProfile` is set.",
+  }),
+};
+
+const LogGroupsTool = Tool.make("kov_log_groups", {
+  ...shared,
+  description:
+    "List the CloudWatch log groups of a project environment, read with the AWS profile its `.kov/env/<environment>.env` names. Full-access threads only.",
+  parameters: Schema.Struct(LogEnvironment),
+  success: Schema.Struct({ groups: Schema.Array(Schema.String) }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+const LogsTool = Tool.make("kov_logs", {
+  ...shared,
+  description:
+    'Read recent CloudWatch log events of a project environment, newest first, e.g. to investigate an error. Narrow with a CloudWatch filter pattern such as `ERROR` or `"user-id"`. Logs can hold personal data: quote only what the user needs. Full-access threads only.',
+  parameters: Schema.Struct({
+    ...LogEnvironment,
+    logGroup: Schema.String.annotate({ description: "A group from kov_log_groups." }),
+    filterPattern: Schema.optional(
+      Schema.String.annotate({ description: "CloudWatch filter pattern. Default: every event." }),
+    ),
+    minutes: Schema.optional(
+      Schema.Number.annotate({ description: "How far back to look. Default 60, at most 14 days." }),
+    ),
+    limit: Schema.optional(
+      Schema.Number.annotate({ description: "Most events to return. Default 100, at most 200." }),
+    ),
+  }),
+  success: Schema.Struct({
+    events: Schema.Array(
+      Schema.Struct({ time: Schema.String, stream: Schema.String, message: Schema.String }),
+    ),
+    truncated: Schema.Boolean,
+  }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
 export const KovToolkit = Toolkit.make(
   WorkspaceDiscoverTool,
   DatabaseSchemaTool,
   DatabaseQueryTool,
   HttpRequestTool,
+  LogGroupsTool,
+  LogsTool,
 );

@@ -1,4 +1,14 @@
 {
+  "84812193fb7b65df": [
+    ["count", "plural", { "=1": "Read logs", "other": ["Read logs ", ["count"], " times"] }]
+  ],
+  "e56df4f29efeb2f9": [
+    [
+      "count",
+      "plural",
+      { "=1": "Tried to read logs", "other": ["Tried to read logs ", ["count"], " times"] }
+    ]
+  ],
   "dc3f8f15b9ea8583": "Manual connections",
   "d0934ec2163eca97": "Choose a database",
   "3c04be0f4d170be9": "Manual connections",
