@@ -23898,5 +23898,8 @@
   "8a6287e426808445": "Somente leitura aqui: o Kov nunca executa. Copie e rode onde você tiver permissão.",
   "b5a501b54a1499f5": "Revise antes de rodar. Tudo roda numa única transação.",
   "dff011a2d602fd59": "Copiar acesso de…",
-  "3a38d8a4f875951a": "Agentes"
+  "3a38d8a4f875951a": "Agentes",
+  "bf340a09ed2a8148": ["Abrir a conversa de ", ["name"]],
+  "fd692462269ab29e": "Áreas",
+  "42850311a5c8f082": "O Kov não conseguiu abrir a conversa deste agente."
 }

@@ -270,6 +270,7 @@ import {
   SidebarThreadGroup,
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
+import { SidebarAreas } from "./sidebar/SidebarAreas";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
@@ -3611,6 +3612,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? shortcutLabelForCommand(keybindings, "chat.newLocal")
       : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
+  // Areas follow the project scope; with no scope they cover every open project.
+  const areaProjects = (scopedProjectGroups.length > 0 ? scopedProjectGroups : scopeGroups)
+    .filter((group) => !group.archived && !group.isScratch)
+    .map((group) => ({
+      environmentId: group.environmentId,
+      projectId: group.id,
+      name: group.displayName,
+    }));
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
@@ -3672,6 +3681,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           </SidebarGroup>
         }
       >
+        {isSearchingThreads ? null : <SidebarAreas projects={areaProjects} />}
         <SidebarGroup className="flex-1" role="presentation">
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (

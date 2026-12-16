@@ -8,7 +8,6 @@ import type {
   WorkspaceApiUrl,
   WorkspaceRepo,
 } from "@t3tools/contracts";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
@@ -30,7 +29,6 @@ import {
 import { useEffect, useState } from "react";
 
 import { isElectron } from "~/env";
-import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
 import { serverEnvironment } from "~/state/server";
@@ -44,7 +42,6 @@ import { ScrollArea } from "../ui/scroll-area";
 import { SidebarInset } from "../ui/sidebar";
 import { Spinner } from "../ui/spinner";
 import { Textarea } from "../ui/textarea";
-import { toastManager } from "../ui/toast";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import {
   WorkspaceBreadcrumb,
@@ -72,9 +69,10 @@ import {
   writeStoredToken,
 } from "./companyTools.logic";
 import { AccessView } from "./AccessView";
-import { agentStartPrompt, httpResponsePrompt } from "./askAi.logic";
+import { httpResponsePrompt } from "./askAi.logic";
 import { AskAiButton } from "./AskAiButton";
 import { DatabaseView } from "./DatabaseView";
+import { useOpenAgentThread } from "./useOpenAgentThread";
 
 const AWS_SOURCE_LABEL = "AWS Secrets Manager";
 const ENV_SOURCE_LABEL = ".env";
@@ -490,17 +488,11 @@ function AgentRow(props: {
   projectId: ProjectId;
   agent: WorkspaceAgent;
 }) {
-  const gt = useGT();
-  const handleNewThread = useNewThreadHandler();
-  const failedMessage = gt`Kov could not open a new thread.`;
+  const openAgentThread = useOpenAgentThread();
   return (
     <button
       type="button"
-      onClick={() => {
-        void handleNewThread(scopeProjectRef(props.environmentId, props.projectId), {
-          prompt: agentStartPrompt(props.agent),
-        }).catch(() => toastManager.add({ type: "error", title: failedMessage }));
-      }}
+      onClick={() => void openAgentThread(props.environmentId, props.projectId, props.agent)}
       className="flex items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent [&_svg]:mt-0.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
     >
       <BotIcon />
