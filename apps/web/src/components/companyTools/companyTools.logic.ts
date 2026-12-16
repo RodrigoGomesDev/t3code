@@ -226,19 +226,7 @@ export const writeBaseUrl = (key: string, value: string) => {
  * The base URL an API view opens with: what was typed there before, else the repo's dev server
  * locally, else the only API address the environment's env files name.
  */
-const GENERIC_URL_WORDS = new Set([
-  "api",
-  "url",
-  "uri",
-  "base",
-  "host",
-  "next",
-  "public",
-  "backend",
-  "server",
-  "gateway",
-  "app",
-]);
+const GENERIC_URL_WORDS = new Set(["api", "url", "uri", "base", "host", "next", "public"]);
 
 const words = (text: string) =>
   text
