@@ -22,6 +22,7 @@ import { Reactivity } from "effect/reactivity";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
+import { USER_TYPES_SQL, isCodecFailure, makeFallbackRegistry } from "./pgFallbackCodec.ts";
 import { splitSqlStatements } from "./splitSqlStatements.ts";
 
 const QUERY_TIMEOUT = "30 seconds";
@@ -200,25 +201,71 @@ export const connectionTls = (
 
 const refusedTls = (cause: unknown) => rootMessage(cause).includes("does not support TLS");
 
+/**
+ * Per database, a registry that reads its user-defined types (enum arrays, composites) instead
+ * of failing the query. Filled on first use; a decoding failure drops it so new types load.
+ */
+const typeRegistries = new Map<string, ReturnType<typeof makeFallbackRegistry>["registry"]>();
+const MAX_TYPE_REGISTRIES = 50;
+
+const registryFor = (url: string) => {
+  const cached = typeRegistries.get(url);
+  if (cached !== undefined) return { registry: cached, load: () => Effect.void };
+  const fallback = makeFallbackRegistry();
+  const load = (client: PgClient.PgClient) =>
+    client.unsafe<{ readonly oid: number }>(USER_TYPES_SQL).pipe(
+      Effect.tap((rows) =>
+        Effect.sync(() => {
+          fallback.add(rows.map((row) => row.oid));
+          if (typeRegistries.size >= MAX_TYPE_REGISTRIES) typeRegistries.clear();
+          typeRegistries.set(url, fallback.registry);
+        }),
+      ),
+      Effect.ignore,
+    );
+  return { registry: fallback.registry, load };
+};
+
 /** Opens a short-lived connection to the user's database for one operation. */
 const withClient = <A, E>(url: string, use: (client: PgClient.PgClient) => Effect.Effect<A, E>) => {
+  const types = registryFor(url);
   const open = (ssl: typeof UNVERIFIED_TLS | false | undefined) =>
     PgClient.makeClient({
       url: Redacted.make(url.trim()),
       connectTimeout: "10 seconds",
       applicationName: "t3code-fork",
+      types: types.registry,
       ...(ssl === undefined ? {} : { ssl }),
-    }).pipe(Effect.flatMap(use), Effect.scoped, Effect.provide(Reactivity.layer));
+    }).pipe(
+      Effect.flatMap((client) => types.load(client).pipe(Effect.andThen(use(client)))),
+      Effect.scoped,
+      Effect.provide(Reactivity.layer),
+    );
   const tls = connectionTls(url);
   const attempt = tls.fallback
     ? open(tls.ssl).pipe(Effect.catchIf(refusedTls, () => open(false)))
     : open(tls.ssl);
   return attempt.pipe(
+    Effect.tapError((cause) =>
+      Effect.sync(() => {
+        if (isCodecFailure(rootMessage(cause))) typeRegistries.delete(url);
+      }),
+    ),
     // Keep connection strings and user SQL out of spans.
     Effect.withTracerEnabled(false),
     Effect.timeoutOption(QUERY_TIMEOUT),
     Effect.result,
   );
+};
+
+/**
+ * `email = "a@b.com"` asks PostgreSQL for a column named a@b.com; say so when the missing column
+ * was written in double quotes, since that is nearly always meant as text.
+ */
+export const queryHint = (message: string, sql: string) => {
+  const missing = /^column "(.+)" does not exist/.exec(message)?.[1];
+  if (missing === undefined || !sql.includes(`"${missing}"`)) return message;
+  return `${message}. Double quotes name a column; write text in single quotes: '${missing.replaceAll("'", "''")}'.`;
 };
 
 const failure = (cause: unknown) => ({ _tag: "Failed", message: rootMessage(cause) }) as const;
@@ -241,7 +288,9 @@ export const runDatabaseQuery = Effect.fn("DatabaseService.query")(function* (
           client.unsafe("SET TRANSACTION READ ONLY").pipe(Effect.andThen(run)),
         );
   });
-  if (result._tag === "Failure") return failure(result.failure);
+  if (result._tag === "Failure") {
+    return { _tag: "Failed", message: queryHint(rootMessage(result.failure), input.sql) } as const;
+  }
   if (Option.isNone(result.success)) {
     return { _tag: "Failed", message: "The query did not finish within 30 seconds." } as const;
   }
