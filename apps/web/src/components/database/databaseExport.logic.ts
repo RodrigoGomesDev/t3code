@@ -51,8 +51,11 @@ export const csvFileName = (label: string, now: Date) => {
 };
 
 /** Saves `contents` through the browser's download, as `fileName`. */
-export const downloadText = (fileName: string, contents: string, type: string) => {
-  const url = URL.createObjectURL(new Blob([contents], { type }));
+export const downloadText = (fileName: string, contents: string, type: string) =>
+  downloadBlob(fileName, new Blob([contents], { type }));
+
+export const downloadBlob = (fileName: string, blob: Blob) => {
+  const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = fileName;
