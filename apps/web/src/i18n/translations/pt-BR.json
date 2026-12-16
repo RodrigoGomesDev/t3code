@@ -23915,5 +23915,7 @@
   "0d0fd1b0216810be": "Ferramentas: APIs, bancos e acesso",
   "19360a9a71d5e36c": "Arquivos: Alternar",
   "36e06c0639c33365": "Ocultar os arquivos do projeto",
-  "2d2cf8c664c5b2e1": "Manter os arquivos do projeto abertos ao lado do chat"
+  "2d2cf8c664c5b2e1": "Manter os arquivos do projeto abertos ao lado do chat",
+  "aca60142b9b4d47e": "Agrupar conversas por projeto: cada projeto vira uma pasta com as conversas recentes, e os projetos ficam sob a pasta que os contém.",
+  "8a595b148fe04689": "Agrupar por projeto"
 }

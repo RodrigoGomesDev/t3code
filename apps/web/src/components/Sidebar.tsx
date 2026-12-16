@@ -148,6 +148,7 @@ import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib
 import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
+import { groupFoldersByParent } from "./sidebar/sidebarParentGroups.logic";
 import { useNowMinute } from "../hooks/useNowMinute";
 import {
   useEnvironmentIdentities,
@@ -273,6 +274,8 @@ import {
 } from "./sidebar/SidebarThreadGroup";
 import { lastToolsSearch, readLastToolsProject } from "./companyTools/companyTools.logic";
 import { SidebarAreas } from "./sidebar/SidebarAreas";
+import { SidebarOrganizeHint } from "./sidebar/SidebarOrganizeHint";
+import { SidebarParentFolderHeader } from "./sidebar/SidebarParentFolderHeader";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
@@ -480,6 +483,68 @@ function routeThreadOnly(
 }
 
 // Separate hooks cache maps independently of later Sidebar hooks and preserve dnd-kit inputs.
+const PARENT_GROUPS_COLLAPSED_KEY = "kov:sidebar-parent-collapsed";
+const EMPTY_PARENT_KEYS: readonly string[] = [];
+const PARENT_KEYS_SCHEMA = Schema.Array(Schema.String);
+
+interface SidebarParentHeader {
+  readonly key: string;
+  readonly label: string;
+  readonly collapsed: boolean;
+  readonly projectCount: number;
+}
+
+type PlacedFolder<F> = F & { parentHeader: SidebarParentHeader | null; headerOnly: boolean };
+
+/**
+ * Runs the folders under one header per parent folder on disk (a company folder holding its
+ * repos). A closed header lists only the folder of the open thread, with just that thread.
+ */
+function placeFoldersUnderParents<
+  F extends { group: SidebarProjectSnapshot; threads: readonly EnvironmentThreadShell[] },
+>(
+  folders: readonly F[],
+  collapsedKeys: readonly string[],
+  routeKey: string | null,
+): ReadonlyArray<PlacedFolder<F>> {
+  const groups = groupFoldersByParent(
+    folders,
+    (folder) => folder.group.workspaceRoot,
+    (folder) => folder.group.archived,
+  );
+  if (groups === null)
+    return folders.map((folder) => ({ ...folder, parentHeader: null, headerOnly: false }));
+  return groups.flatMap(({ parent, folders: members }): PlacedFolder<F>[] => {
+    if (parent === null)
+      return members.map((folder) => ({ ...folder, parentHeader: null, headerOnly: false }));
+    const collapsed = collapsedKeys.includes(parent.key);
+    const header: SidebarParentHeader = {
+      key: parent.key,
+      label: parent.label,
+      collapsed,
+      projectCount: members.length,
+    };
+    const shown = collapsed
+      ? members.flatMap((folder) => {
+          const threads = routeThreadOnly(folder.threads, routeKey);
+          return threads.length === 0
+            ? []
+            : [{ ...folder, threads, hiddenThreads: EMPTY_THREADS, canShowLess: false }];
+        })
+      : members;
+    if (shown.length === 0) {
+      // Every folder is hidden; an empty run still needs its header, so keep the first folder
+      // with no rows and let the renderer draw only the header for it.
+      return [{ ...members[0]!, threads: EMPTY_THREADS, parentHeader: header, headerOnly: true }];
+    }
+    return shown.map((folder, index) => ({
+      ...folder,
+      parentHeader: index === 0 ? header : null,
+      headerOnly: false,
+    }));
+  });
+}
+
 function useSidebarThreads(input: {
   readonly projectScopeKey: string | null;
   readonly scopedProjectKeys: ReadonlySet<string> | null;
@@ -597,7 +662,12 @@ function useSidebarThreads(input: {
     visibleSnoozedThreads,
     visibleWorkingThreads,
   } = shelves;
-  const projectFolders =
+  const [collapsedParentKeys, setCollapsedParentKeys] = useLocalStorage(
+    PARENT_GROUPS_COLLAPSED_KEY,
+    EMPTY_PARENT_KEYS,
+    PARENT_KEYS_SCHEMA,
+  );
+  const rawProjectFolders =
     folderGroups === null
       ? null
       : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
@@ -624,6 +694,10 @@ function useSidebarThreads(input: {
             canShowLess: showAll && hidden.length > 0,
           };
         });
+  const projectFolders =
+    rawProjectFolders === null
+      ? null
+      : placeFoldersUnderParents(rawProjectFolders, collapsedParentKeys, routeRowThreadKey);
   const orderedThreads = [
     ...pinnedThreads,
     ...(projectFolders === null
@@ -674,6 +748,12 @@ function useSidebarThreads(input: {
       const keys = sidebarFolderExpansionKeys(group);
       setProjectExpanded(keys, !resolveProjectExpanded(projectExpandedById, keys));
     },
+    toggleParentGroup: (parentKey: string) =>
+      setCollapsedParentKeys((current) =>
+        current.includes(parentKey)
+          ? current.filter((key) => key !== parentKey)
+          : [...current, parentKey],
+      ),
     toggleProjectFolderShowAll: (projectKey: string) =>
       setShowAllFolderKeys((current) => {
         const next = new Set(current);
@@ -1414,6 +1494,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     toggleWorkingShelf,
     projectFolders,
     toggleProjectFolder,
+    toggleParentGroup,
     toggleProjectFolderShowAll,
     renderedSettledThreads,
     visibleSnoozedThreads,
@@ -2467,7 +2548,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectFolders
       ?.map(
         (folder) =>
-          `${folder.group.projectKey}:${folder.canShowLess}:${folder.threads.map(threadShellKey).join(",")}`,
+          `${folder.parentHeader?.key ?? ""}:${folder.parentHeader?.collapsed ?? ""}:${folder.headerOnly}:${folder.group.projectKey}:${folder.canShowLess}:${folder.threads.map(threadShellKey).join(",")}`,
       )
       .join("\n") ?? "",
     draftIds.join("\n"),
@@ -3698,6 +3779,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             }}
           />
         )}
+        {isSearchingThreads || boringSidebarEnabled ? null : <SidebarOrganizeHint />}
         <SidebarGroup className="flex-1" role="presentation">
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
@@ -4121,6 +4203,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         for (const folder of projectFolders) {
                           const folderRow = sidebarFolderRowId(folder.group.projectKey);
                           const showMore = !folder.collapsed && folder.hiddenThreads.length > 0;
+                          if (folder.parentHeader) {
+                            items.push(
+                              <SidebarParentFolderHeader
+                                key={`parent-folder:${folder.parentHeader.key}`}
+                                parentKey={folder.parentHeader.key}
+                                label={folder.parentHeader.label}
+                                collapsed={folder.parentHeader.collapsed}
+                                projectCount={folder.parentHeader.projectCount}
+                                onToggle={toggleParentGroup}
+                              />,
+                            );
+                          }
+                          if (folder.headerOnly) continue;
                           items.push(
                             <SidebarProjectFolderHeader
                               key={`project-folder:${folder.group.projectKey}`}

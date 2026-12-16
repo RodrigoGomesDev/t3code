@@ -23908,5 +23908,7 @@
   "0d0fd1b0216810be": "Tools: APIs, databases and access",
   "19360a9a71d5e36c": "Files: Toggle",
   "36e06c0639c33365": "Hide the project's files",
-  "2d2cf8c664c5b2e1": "Keep the project's files open beside the chat"
+  "2d2cf8c664c5b2e1": "Keep the project's files open beside the chat",
+  "aca60142b9b4d47e": "Group chats by project: each project becomes a folder with its recent chats, and projects sit under the folder that holds them.",
+  "8a595b148fe04689": "Group by project"
 }
