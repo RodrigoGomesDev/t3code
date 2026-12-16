@@ -264,6 +264,28 @@ const make = Effect.gen(function* () {
     return repo;
   });
 
+  /**
+   * A monorepo root (`apps/<name>/package.json` next to a root that is no server itself) is listed
+   * as its server apps, named `<repo>/<app>`, so an API inside it gets its routes and contract.
+   */
+  const withWorkspaceApps = Effect.fn("WorkspaceTools.withWorkspaceApps")(function* (dir: string) {
+    const root = yield* repoInfo(dir);
+    if (root.kind !== "node" && root.kind !== "other") return [root];
+    const appsDir = path.join(dir, "apps");
+    const entries = yield* fs.readDirectory(appsDir).pipe(Effect.orElseSucceed(() => []));
+    const apps: WorkspaceRepo[] = [];
+    for (const entry of entries.toSorted()) {
+      if (entry.startsWith(".")) continue;
+      const appDir = path.join(appsDir, entry);
+      if (!(yield* fs.exists(path.join(appDir, "package.json")))) continue;
+      const app = yield* repoInfo(appDir);
+      if (app.kind === "nestjs" || app.kind === "fastapi" || app.kind === "nextjs") {
+        apps.push({ ...app, name: `${root.name}/${entry}` });
+      }
+    }
+    return apps.length > 0 ? apps : [root];
+  });
+
   /** Every environment file of every repo, parsed, keyed by environment name. */
   const environmentFiles = Effect.fn("WorkspaceTools.environmentFiles")(function* (
     repos: ReadonlyArray<string>,
@@ -393,7 +415,7 @@ const make = Effect.gen(function* () {
     function* (projectId: ProjectId) {
       const root = yield* projectRoot(projectId);
       const dirs = yield* repoDirectories(root);
-      const repos = yield* Effect.forEach(dirs, repoInfo);
+      const repos = (yield* Effect.forEach(dirs, withWorkspaceApps)).flat();
       const files = yield* environmentFiles(dirs);
       const environments = new Map<
         string,

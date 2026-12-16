@@ -7,6 +7,7 @@ import {
   findLoginEndpoint,
   HISTORY_LIMIT,
   initialBaseUrl,
+  rankApiUrls,
   lastToolsSearch,
   pickEnvironmentName,
   pushHistory,
@@ -102,5 +103,34 @@ describe("api login", () => {
     expect(initialBaseUrl({ ...base, stored: null, suggestions: ["https://a", "https://b"] })).toBe(
       "",
     );
+  });
+});
+
+describe("rankApiUrls", () => {
+  const urls = [
+    { name: "SUBIDOMETRO_API_URL", url: "https://pro.test" },
+    { name: "SUBIDOMETRO_LIGA_API_URL", url: "https://liga.test" },
+    { name: "MASTER_API_URL", url: "https://master.test" },
+  ];
+  it("prefers the address whose variable names the repo", () => {
+    expect(rankApiUrls("subidometro/api", urls).preferred).toBe("https://pro.test");
+    expect(rankApiUrls("subidometro-liga-dos-subidos/api", urls).preferred).toBe(
+      "https://liga.test",
+    );
+    expect(rankApiUrls("billing", urls)).toEqual({
+      urls: ["https://pro.test", "https://liga.test", "https://master.test"],
+      preferred: null,
+    });
+  });
+  it("uses the preferred address when nothing was typed", () => {
+    expect(
+      initialBaseUrl({
+        stored: null,
+        envName: "homolog",
+        localUrl: null,
+        suggestions: ["https://a", "https://b"],
+        preferred: "https://b",
+      }),
+    ).toBe("https://b");
   });
 });

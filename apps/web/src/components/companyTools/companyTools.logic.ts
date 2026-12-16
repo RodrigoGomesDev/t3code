@@ -226,14 +226,68 @@ export const writeBaseUrl = (key: string, value: string) => {
  * The base URL an API view opens with: what was typed there before, else the repo's dev server
  * locally, else the only API address the environment's env files name.
  */
+const GENERIC_URL_WORDS = new Set([
+  "api",
+  "url",
+  "uri",
+  "base",
+  "host",
+  "next",
+  "public",
+  "backend",
+  "server",
+  "gateway",
+  "app",
+]);
+
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word !== "");
+
+/**
+ * How well an env variable's name fits an API repo: `SUBIDOMETRO_API_URL` fits `subidometro/api`.
+ * Each name word found in the repo's name counts two, each one missing costs one.
+ */
+export const apiUrlFit = (repoName: string, variable: string) => {
+  const repoWords = new Set(words(repoName.split("/")[0] ?? repoName));
+  const nameWords = words(variable).filter((word) => !GENERIC_URL_WORDS.has(word));
+  const found = nameWords.filter((word) => repoWords.has(word)).length;
+  return found === 0 ? 0 : found * 2 - (nameWords.length - found);
+};
+
+/** The environment's API addresses, the best fit for this repo first, each address once. */
+export const rankApiUrls = (
+  repoName: string,
+  apiUrls: ReadonlyArray<{ readonly name: string; readonly url: string }>,
+) => {
+  const best = new Map<string, number>();
+  for (const item of apiUrls) {
+    best.set(item.url, Math.max(best.get(item.url) ?? 0, apiUrlFit(repoName, item.name)));
+  }
+  const ranked = [...best].toSorted((a, b) => b[1] - a[1]);
+  const [first, second] = ranked;
+  return {
+    urls: ranked.map(([url]) => url),
+    preferred:
+      first !== undefined && first[1] > 0 && (second === undefined || first[1] > second[1])
+        ? first[0]
+        : null,
+  };
+};
+
 export const initialBaseUrl = (input: {
   readonly stored: string | null;
   readonly envName: string;
   readonly localUrl: string | null;
   readonly suggestions: ReadonlyArray<string>;
+  /** An address whose variable clearly names this repo. */
+  readonly preferred?: string | null;
 }) => {
   if (input.stored !== null && input.stored !== "") return input.stored;
   if (input.envName === "local" && input.localUrl !== null) return input.localUrl;
+  if (input.preferred) return input.preferred;
   const distinct = [...new Set(input.suggestions)];
   return distinct.length === 1 ? (distinct[0] ?? "") : "";
 };

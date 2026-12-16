@@ -77,6 +77,12 @@ const fixture = Effect.gen(function* () {
     "NEXT_PUBLIC_API_URL=https://api.example.test/\nNEXT_PUBLIC_SENTRY_URL=https://sentry.example.test\nBACKEND_URL=https://me:pw@internal.test\n",
   );
   yield* write("notes/readme.md", "not a repo");
+  yield* write("mono/.git/HEAD", "ref: refs/heads/main\n");
+  yield* write("mono/package.json", '{"devDependencies":{"turbo":"2"}}');
+  yield* write("mono/apps/api/package.json", '{"dependencies":{"@nestjs/core":"11"}}');
+  yield* write("mono/apps/api/src/main.ts", 'SwaggerModule.setup("docs", app, document);\n');
+  yield* write("mono/apps/web/package.json", '{"dependencies":{"next":"16"}}');
+  yield* write("mono/apps/tools/package.json", '{"name":"tools"}');
   yield* write(
     ".kov/env/production.env",
     "PORTAL_DATABASE_URL=postgres://ro:hidden@portal.test:5432/portal\nDATABASE_URL_LIGA=postgresql://ro:hidden@liga.test/liga\nOTHER=1\n",
@@ -124,6 +130,13 @@ describe("WorkspaceToolsService", () => {
           localUrl: "http://localhost:3333",
           openApiPath: "/docs/swagger-json",
         },
+        {
+          name: "mono/api",
+          kind: "nestjs",
+          localUrl: "http://localhost:3000",
+          openApiPath: "/docs-json",
+        },
+        { name: "mono/web", kind: "nextjs", localUrl: "http://localhost:3000", openApiPath: null },
         {
           name: "reports",
           kind: "fastapi",

@@ -62,6 +62,7 @@ import {
   extractToken,
   findLoginEndpoint,
   initialBaseUrl,
+  rankApiUrls,
   readApiLogin,
   readBaseUrl,
   readStoredToken,
@@ -549,13 +550,15 @@ function ApiView(props: {
   const { environmentId } = props;
   const send = useAtomCommand(serverEnvironment.httpClientSend);
   const tokenKey = `${props.projectId}:${props.envName}:${props.repo.name}`;
-  const suggestions = [...new Set(props.apiUrls.map((item) => item.url))];
+  const ranked = rankApiUrls(props.repo.name, props.apiUrls);
+  const suggestions = ranked.urls;
   const [baseUrl, setBaseUrl] = useState(() =>
     initialBaseUrl({
       stored: readBaseUrl(tokenKey),
       envName: props.envName,
       localUrl: props.repo.localUrl,
       suggestions,
+      preferred: ranked.preferred,
     }),
   );
   const [token, setToken] = useState(() => readStoredToken(tokenKey));
