@@ -3,6 +3,7 @@ import type {
   DatabaseConnectionList,
   DatabaseQueryResult,
   DatabaseTable,
+  ProjectId,
   ScopedThreadRef,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
@@ -38,10 +39,15 @@ type Draft = Omit<DatabaseConnection, "id"> & { readonly id: string | null };
 
 const blankDraft = (): Draft => ({ id: null, name: "", url: "", allowWrites: false });
 
-export default function DatabasePanel(props: { threadRef: ScopedThreadRef }) {
+export default function DatabasePanel(props: {
+  threadRef: ScopedThreadRef;
+  /** The project of a new thread, which has no server thread to read it from yet. */
+  projectId?: ProjectId | null | undefined;
+}) {
   const gt = useGT();
   const { environmentId } = props.threadRef;
-  const projectId = useQuietThreadShell(props.threadRef)?.projectId ?? null;
+  const shellProjectId = useQuietThreadShell(props.threadRef)?.projectId ?? null;
+  const projectId = shellProjectId ?? props.projectId ?? null;
   const canUse = useAtomValue(serverEnvironment.databaseQuery.permissionAtom(environmentId));
   const getConnections = useAtomCommand(serverEnvironment.databaseGetConnections);
   const saveConnections = useAtomCommand(serverEnvironment.databaseSaveConnections, {

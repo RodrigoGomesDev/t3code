@@ -44,7 +44,7 @@ const PreviewPanel = lazy(() =>
 );
 const DiffPanel = lazy(() => import("../DiffPanel"));
 const HttpClientPanel = lazy(() => import("../httpClient/HttpClientPanel"));
-const DatabasePanel = lazy(() => import("../database/DatabasePanel"));
+const DatabasePanel = lazy(() => import("../database/ProjectDatabasesPanel"));
 const DevicePanel = lazy(() =>
   import("../device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
 );
@@ -270,7 +270,11 @@ export function RightPanelSurfaceContent(props: {
     case "database":
       return (
         <Suspense fallback={null}>
-          <DatabasePanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />
+          <DatabasePanel
+            key={scopedThreadKey(threadRef)}
+            threadRef={threadRef}
+            projectId={props.files.projectId ?? null}
+          />
         </Suspense>
       );
     case "http":

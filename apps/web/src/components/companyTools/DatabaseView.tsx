@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { cn } from "~/lib/utils";
 import { serverEnvironment } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
 
@@ -61,6 +62,8 @@ export function DatabaseView(props: {
   databases: ReadonlyArray<WorkspaceDatabase>;
   /** SQL another view handed over, like a script from Access. */
   initialSql?: string | undefined;
+  /** Tables above the editor instead of beside it, for a narrow side panel. */
+  stacked?: boolean | undefined;
 }) {
   const gt = useGT();
   const { environmentId, projectId } = props;
@@ -217,8 +220,15 @@ export function DatabaseView(props: {
   const shownResult = output.kind === "single" ? output.result : null;
 
   return (
-    <div className="flex min-h-0 flex-1 max-md:flex-col">
-      <div className="flex min-h-0 shrink-0 flex-col max-md:max-h-[45%] max-md:border-b md:w-72 md:border-r">
+    <div className={cn("flex min-h-0 flex-1", props.stacked ? "flex-col" : "max-md:flex-col")}>
+      <div
+        className={cn(
+          "flex min-h-0 shrink-0 flex-col",
+          props.stacked
+            ? "max-h-[40%] border-b"
+            : "max-md:max-h-[45%] max-md:border-b md:w-72 md:border-r",
+        )}
+      >
         <div className="flex items-center gap-1 border-b px-2 py-1.5">
           <ToggleGroup
             aria-label={gt`Side list`}
