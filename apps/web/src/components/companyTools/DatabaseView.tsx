@@ -59,6 +59,8 @@ export function DatabaseView(props: {
   database: WorkspaceDatabase;
   /** Every database of the selected environment, for running one query on all of them. */
   databases: ReadonlyArray<WorkspaceDatabase>;
+  /** SQL another view handed over, like a script from Access. */
+  initialSql?: string | undefined;
 }) {
   const gt = useGT();
   const { environmentId, projectId } = props;
@@ -78,7 +80,7 @@ export function DatabaseView(props: {
   const [saved, setSaved] = useState<WorkspaceSavedQueryList>({ queries: [] });
   const [history, setHistory] = useState(() => readHistory(historyKey));
   const [savingName, setSavingName] = useState<string | null>(null);
-  const [sql, setSql] = useState("select now();");
+  const [sql, setSql] = useState(props.initialSql ?? "select now();");
   const [allowWrites, setAllowWrites] = useState(false);
   const [running, setRunning] = useState(false);
   const [output, setOutput] = useState<Output>({ kind: "single", result: null });

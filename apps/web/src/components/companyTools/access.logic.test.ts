@@ -3,9 +3,13 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   accessRowsSql,
+  copiedColumns,
+  copyAccessSql,
   deactivateSql,
   detectAccessModel,
+  diffGrants,
   directRowsSql,
+  grantLabel,
   inheritedRowsSql,
   likePattern,
   nameTokens,
@@ -268,5 +272,97 @@ describe("inherited access", () => {
 
   it("finds nothing when the held table grants nothing further", () => {
     expect(detectAccessModel([users, roles, userRoles])?.inherited).toEqual([]);
+  });
+});
+
+describe("copy access between users", () => {
+  const record = (entries: Record<string, string | null>) => new Map(Object.entries(entries));
+  const accounts = table(
+    "accounts",
+    [
+      ["id", "integer"],
+      ["email", "text"],
+      ["role_id", "integer"],
+    ],
+    [["role_id", "roles", "id"]],
+  );
+  const grants = table(
+    "account_roles",
+    [
+      ["id", "bigint"],
+      ["account_id", "integer"],
+      ["role_id", "integer"],
+      ["expires_at", "timestamp"],
+      ["created_at", "timestamp"],
+    ],
+    [
+      ["account_id", "accounts", "id"],
+      ["role_id", "roles", "id"],
+    ],
+  );
+  const model = detectAccessModel([accounts, grants, roles]);
+  const access = model?.accessTables[0];
+
+  it("copies what a grant points at and its own data, not the row id or stamps", () => {
+    expect(access === undefined ? [] : copiedColumns(access)).toEqual(["role_id", "expires_at"]);
+  });
+
+  it("compares grants by what they point at and labels them by name", () => {
+    if (access === undefined) throw new Error("no access table");
+    const row = (id: string, role: string, name: string) =>
+      record({ id, account_id: "x", role_id: role, "roles.name": name });
+    const diff = diffGrants(
+      access,
+      [row("1", "1", "admin"), row("2", "2", "sales")],
+      [row("9", "2", "sales"), row("8", "3", "support")],
+    );
+    expect(diff.add.map((item) => grantLabel(access, item))).toEqual(["admin"]);
+    expect(diff.remove.map((item) => grantLabel(access, item))).toEqual(["support"]);
+    expect(diff.same).toBe(1);
+  });
+
+  it("writes one transaction that adds, optionally removes, and copies direct references", () => {
+    if (model === null) throw new Error("no model");
+    const source = record({ id: "1", email: "ana@example.com", role_id: "2" });
+    const target = record({ id: "7", email: "bia@example.com", role_id: null });
+    const sql = copyAccessSql(model, source, target, {
+      removeExtra: true,
+      sourceLabel: "ana@example.com",
+      targetLabel: "bia@example.com",
+    });
+    expect(sql).toBe(
+      [
+        "-- Gives bia@example.com the same access as ana@example.com.",
+        "BEGIN;",
+        [
+          "-- public.account_roles: add what ana@example.com has",
+          'INSERT INTO "public"."account_roles" ("account_id", "role_id", "expires_at")',
+          'SELECT \'7\', s."role_id", s."expires_at"',
+          'FROM "public"."account_roles" s',
+          "WHERE s.\"account_id\" = '1'",
+          '  AND NOT EXISTS (SELECT 1 FROM "public"."account_roles" t WHERE t."account_id" = \'7\' AND t."role_id" IS NOT DISTINCT FROM s."role_id");',
+        ].join("\n"),
+        [
+          "-- public.account_roles: remove what ana@example.com does not have",
+          'DELETE FROM "public"."account_roles" t',
+          "WHERE t.\"account_id\" = '7'",
+          '  AND NOT EXISTS (SELECT 1 FROM "public"."account_roles" s WHERE s."account_id" = \'1\' AND s."role_id" IS NOT DISTINCT FROM t."role_id");',
+        ].join("\n"),
+        [
+          "-- public.accounts: role_id",
+          'UPDATE "public"."accounts" d SET "role_id" = s."role_id"',
+          'FROM "public"."accounts" s',
+          "WHERE s.\"id\" = '1' AND d.\"id\" = '7';",
+        ].join("\n"),
+        "COMMIT;",
+      ].join("\n\n"),
+    );
+    expect(
+      copyAccessSql(model, source, target, {
+        removeExtra: false,
+        sourceLabel: "a",
+        targetLabel: "b",
+      }),
+    ).not.toContain("DELETE");
   });
 });

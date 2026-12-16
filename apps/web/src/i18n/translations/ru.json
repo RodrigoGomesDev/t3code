@@ -25392,5 +25392,32 @@
   "7e4cf124ede6e18d": "Save and log in",
   "b3866d8a4adec68c": "Forget login",
   "bc7d33a691f6dd17": "APIs and databases",
-  "8fdc3f620f90212c": "Insert template"
+  "8fdc3f620f90212c": "Insert template",
+  "30cbd8660f8acefb": "Who should they match? Email, name or username",
+  "95ef08845d5ec571": "Search the user to copy access from",
+  "dc35084ad967c1a1": ["Only ", ["name"], " has this; it is kept."],
+  "df3f896a85ce53db": ["Give ", { "i": 1, "v": "v" }, " the same access as another user"],
+  "dd9186d909a5e93e": "No other user matches this search.",
+  "8055920096166c60": [
+    "What changes for ",
+    { "i": 1, "v": "v" },
+    " to match ",
+    { "i": 2, "v": "v" },
+    ":"
+  ],
+  "7c2edd3bb5516506": "Already the same.",
+  "3b98ac3b6f84ad5a": [{ "i": 1, "v": "v" }, " already shared"],
+  "6c4beae98ecac56c": [
+    "Also remove what ",
+    { "i": 1, "v": "v" },
+    " has and ",
+    { "i": 2, "v": "v" },
+    " does not"
+  ],
+  "78b27c8c03c9e1bf": "Nothing to change: they already have the same access.",
+  "7e8350c0ccae991b": "Copy SQL",
+  "3032e042f3c8a841": "Open in the SQL editor",
+  "8a6287e426808445": "Read-only here: Kov never runs it. Copy it and run it where you may.",
+  "b5a501b54a1499f5": "Review it before running. It runs in one transaction.",
+  "dff011a2d602fd59": "Copy access from…"
 }

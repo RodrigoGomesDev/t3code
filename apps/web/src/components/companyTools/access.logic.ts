@@ -554,3 +554,148 @@ export const resultRecords = (
         (row) => new Map(result.columns.map((column, index) => [column, row[index] ?? null])),
       )
     : [];
+
+type RowRecord = ReadonlyMap<string, string | null>;
+
+/** Row ids and audit stamps belong to the row, not to the access it grants. */
+const ROW_OWN_COLUMN =
+  /^(id|uuid|created_at|updated_at|inserted_at|modified_at|createdat|updatedat|insertedat|modifiedat|criado_em|atualizado_em)$/i;
+
+/** Columns copied when one user's grant is given to another: all but the user and the row's own. */
+export const copiedColumns = (access: AccessTable) => {
+  const references = new Set(access.references.map((relation) => relation.column));
+  return columnNames(access.table).filter(
+    (name) => name !== access.userColumn && (references.has(name) || !ROW_OWN_COLUMN.test(name)),
+  );
+};
+
+/** What tells two grants apart: what the row points at, or every copied column when nothing. */
+export const grantKeyColumns = (access: AccessTable) =>
+  access.references.length > 0
+    ? access.references.map((relation) => relation.column)
+    : copiedColumns(access);
+
+const grantKey = (access: AccessTable, row: RowRecord) =>
+  JSON.stringify(grantKeyColumns(access).map((column) => row.get(column) ?? null));
+
+/** A grant as people read it, like `admin` for a role, from the labels `accessRowsSql` adds. */
+export const grantLabel = (access: AccessTable, row: RowRecord) =>
+  access.references.length > 0
+    ? access.references
+        .map(
+          (relation) =>
+            (relation.labelColumn === null
+              ? null
+              : row.get(`${relation.target.name}.${relation.labelColumn}`)) ??
+            row.get(relation.column) ??
+            "NULL",
+        )
+        .join(" · ")
+    : grantKeyColumns(access)
+        .map((column) => `${column}=${row.get(column) ?? "NULL"}`)
+        .join(", ");
+
+export interface GrantDiff {
+  /** The source has these and the target does not. */
+  readonly add: ReadonlyArray<RowRecord>;
+  /** The target has these and the source does not. */
+  readonly remove: ReadonlyArray<RowRecord>;
+  readonly same: number;
+}
+
+export const diffGrants = (
+  access: AccessTable,
+  source: ReadonlyArray<RowRecord>,
+  target: ReadonlyArray<RowRecord>,
+): GrantDiff => {
+  const unique = (rows: ReadonlyArray<RowRecord>) =>
+    new Map(rows.map((row) => [grantKey(access, row), row]));
+  const from = unique(source);
+  const to = unique(target);
+  return {
+    add: [...from].filter(([key]) => !to.has(key)).map(([, row]) => row),
+    remove: [...to].filter(([key]) => !from.has(key)).map(([, row]) => row),
+    same: [...from.keys()].filter((key) => to.has(key)).length,
+  };
+};
+
+const oneLine = (text: string) => text.replaceAll(/\s+/g, " ").trim();
+
+/**
+ * A script that gives `target` the same access as `source`: inserts the grants it lacks, removes
+ * the ones `source` lacks when asked, and copies what the users table points at. It works on the
+ * rows as they are when it runs, so it is safe to run again. The Access view never runs it.
+ */
+export const copyAccessSql = (
+  model: AccessModel,
+  source: RowRecord,
+  target: RowRecord,
+  options: {
+    readonly removeExtra: boolean;
+    readonly sourceLabel: string;
+    readonly targetLabel: string;
+  },
+) => {
+  const parts: Array<string> = [];
+  for (const access of model.accessTables) {
+    const from = source.get(access.userKeyColumn);
+    const to = target.get(access.userKeyColumn);
+    if (from === undefined || from === null || to === undefined || to === null) continue;
+    const name = qualifiedName(access.table);
+    const user = quoteIdentifier(access.userColumn);
+    const columns = copiedColumns(access);
+    const matches = (outer: string, inner: string) =>
+      grantKeyColumns(access)
+        .map(
+          (column) =>
+            ` AND ${inner}.${quoteIdentifier(column)} IS NOT DISTINCT FROM ${outer}.${quoteIdentifier(column)}`,
+        )
+        .join("");
+    parts.push(
+      [
+        `-- ${tableKey(access.table)}: add what ${oneLine(options.sourceLabel)} has`,
+        `INSERT INTO ${name} (${[user, ...columns.map(quoteIdentifier)].join(", ")})`,
+        `SELECT ${[sqlLiteral(to), ...columns.map((column) => `s.${quoteIdentifier(column)}`)].join(", ")}`,
+        `FROM ${name} s`,
+        `WHERE s.${user} = ${sqlLiteral(from)}`,
+        `  AND NOT EXISTS (SELECT 1 FROM ${name} t WHERE t.${user} = ${sqlLiteral(to)}${matches("s", "t")});`,
+      ].join("\n"),
+    );
+    if (options.removeExtra) {
+      parts.push(
+        [
+          `-- ${tableKey(access.table)}: remove what ${oneLine(options.sourceLabel)} does not have`,
+          `DELETE FROM ${name} t`,
+          `WHERE t.${user} = ${sqlLiteral(to)}`,
+          `  AND NOT EXISTS (SELECT 1 FROM ${name} s WHERE s.${user} = ${sqlLiteral(from)}${matches("t", "s")});`,
+        ].join("\n"),
+      );
+    }
+  }
+  const from = source.get(model.keyColumn);
+  const to = target.get(model.keyColumn);
+  if (model.directReferences.length > 0 && from != null && to != null) {
+    const name = qualifiedName(model.users);
+    const key = quoteIdentifier(model.keyColumn);
+    parts.push(
+      [
+        `-- ${tableKey(model.users)}: ${model.directReferences.map((relation) => relation.column).join(", ")}`,
+        `UPDATE ${name} d SET ${model.directReferences
+          .map(
+            (relation) =>
+              `${quoteIdentifier(relation.column)} = s.${quoteIdentifier(relation.column)}`,
+          )
+          .join(", ")}`,
+        `FROM ${name} s`,
+        `WHERE s.${key} = ${sqlLiteral(from)} AND d.${key} = ${sqlLiteral(to)};`,
+      ].join("\n"),
+    );
+  }
+  if (parts.length === 0) return null;
+  return [
+    `-- Gives ${oneLine(options.targetLabel)} the same access as ${oneLine(options.sourceLabel)}.`,
+    "BEGIN;",
+    ...parts,
+    "COMMIT;",
+  ].join("\n\n");
+};

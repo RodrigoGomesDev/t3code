@@ -6,7 +6,15 @@ import type {
   WorkspaceDatabase,
 } from "@t3tools/contracts";
 import { msg, T, useGT, Var } from "gt-react";
-import { CheckIcon, CopyIcon, LockIcon, SearchIcon, TerminalIcon, UsersIcon } from "lucide-react";
+import {
+  CheckIcon,
+  CopyIcon,
+  LockIcon,
+  SearchIcon,
+  TerminalIcon,
+  UserRoundPlusIcon,
+  UsersIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
@@ -36,16 +44,9 @@ import {
 } from "./access.logic";
 import { userAccessPrompt } from "./askAi.logic";
 import { AskAiButton } from "./AskAiButton";
+import { CopyAccessPanel } from "./CopyAccessPanel";
 
-type RowRecord = ReadonlyMap<string, string | null>;
-
-interface DatabaseTarget {
-  readonly environmentId: EnvironmentId;
-  readonly projectId: ProjectId;
-  readonly envName: string;
-  readonly readOnly: boolean;
-  readonly database: WorkspaceDatabase;
-}
+import { type DatabaseTarget, type RowRecord, userLabel, useReadQuery } from "./accessQuery";
 
 const TONE_VARIANT = { good: "success", bad: "error", neutral: "outline" } as const;
 
@@ -56,7 +57,7 @@ export function AccessView(props: {
   envName: string;
   readOnly: boolean;
   databases: ReadonlyArray<WorkspaceDatabase>;
-  onOpenSql: (database: WorkspaceDatabase) => void;
+  onOpenSql: (database: WorkspaceDatabase, sql?: string) => void;
 }) {
   const gt = useGT();
   const [databaseId, setDatabaseId] = useState(props.databases[0]?.id ?? null);
@@ -98,35 +99,14 @@ export function AccessView(props: {
             readOnly: props.readOnly,
             database,
           }}
-          onOpenSql={() => props.onOpenSql(database)}
+          onOpenSql={(sql) => props.onOpenSql(database, sql)}
         />
       )}
     </div>
   );
 }
 
-function useReadQuery(target: DatabaseTarget) {
-  const runQuery = useAtomCommand(serverEnvironment.workspaceToolsQuery);
-  const gt = useGT();
-  const failedMessage = gt`The server could not run this query.`;
-  return async (sql: string): Promise<DatabaseQueryResult> => {
-    const response = await runQuery({
-      environmentId: target.environmentId,
-      input: {
-        projectId: target.projectId,
-        environment: target.envName,
-        databaseId: target.database.id,
-        sql,
-        allowWrites: false,
-      },
-    });
-    return response._tag === "Success"
-      ? response.value
-      : { _tag: "Failed", message: failedMessage };
-  };
-}
-
-function AccessDatabase(props: { target: DatabaseTarget; onOpenSql: () => void }) {
+function AccessDatabase(props: { target: DatabaseTarget; onOpenSql: (sql?: string) => void }) {
   const gt = useGT();
   const { target } = props;
   const readSchema = useAtomCommand(serverEnvironment.workspaceToolsSchema);
@@ -179,7 +159,7 @@ function AccessDatabase(props: { target: DatabaseTarget; onOpenSql: () => void }
             </T>
           }
         >
-          <Button size="xs" variant="outline" onClick={props.onOpenSql}>
+          <Button size="xs" variant="outline" onClick={() => props.onOpenSql()}>
             <TerminalIcon />
             <T>Open the SQL editor</T>
           </Button>
@@ -187,15 +167,14 @@ function AccessDatabase(props: { target: DatabaseTarget; onOpenSql: () => void }
       </div>
     );
   }
-  return <AccessSearch target={target} model={model} />;
+  return <AccessSearch target={target} model={model} onOpenSql={props.onOpenSql} />;
 }
 
-const userLabel = (model: AccessModel, user: RowRecord) =>
-  model.identityColumns.map((column) => user.get(column)).find((value) => value) ??
-  user.get(model.keyColumn) ??
-  "";
-
-function AccessSearch(props: { target: DatabaseTarget; model: AccessModel }) {
+function AccessSearch(props: {
+  target: DatabaseTarget;
+  model: AccessModel;
+  onOpenSql: (sql: string) => void;
+}) {
   const gt = useGT();
   const { model } = props;
   const read = useReadQuery(props.target);
@@ -312,7 +291,14 @@ function AccessSearch(props: { target: DatabaseTarget; model: AccessModel }) {
             <T>Pick a user to see their access.</T>
           </p>
         ) : (
-          <AccessUser target={props.target} model={model} user={selected} results={related} />
+          <AccessUser
+            key={selected.get(model.keyColumn) ?? ""}
+            target={props.target}
+            model={model}
+            user={selected}
+            results={related}
+            onOpenSql={props.onOpenSql}
+          />
         )}
       </div>
     </div>
@@ -370,8 +356,10 @@ function AccessUser(props: {
   model: AccessModel;
   user: RowRecord;
   results: ReadonlyMap<string, DatabaseQueryResult>;
+  onOpenSql: (sql: string) => void;
 }) {
   const { model, user, results } = props;
+  const [copying, setCopying] = useState(false);
   const sections = userSections(model, user);
 
   const deactivate = props.target.readOnly ? null : deactivateSql(model, user);
@@ -418,6 +406,12 @@ function AccessUser(props: {
               >
                 <T>Ask AI about this user's access</T>
               </AskAiButton>
+              {model.accessTables.length > 0 || model.directReferences.length > 0 ? (
+                <Button size="xs" variant="outline" onClick={() => setCopying(true)}>
+                  <UserRoundPlusIcon />
+                  <T>Copy access from…</T>
+                </Button>
+              ) : null}
               {deactivate !== null ? <CopySqlButton sql={deactivate} kind="deactivate" /> : null}
             </span>
           </div>
@@ -451,6 +445,15 @@ function AccessUser(props: {
             </tbody>
           </table>
         </section>
+        {copying ? (
+          <CopyAccessPanel
+            target={props.target}
+            model={model}
+            user={user}
+            onClose={() => setCopying(false)}
+            onOpenSql={props.onOpenSql}
+          />
+        ) : null}
         {sections.length === 0 ? (
           <p className="p-3 text-muted-foreground text-xs">
             <T>No table that grants access points at this users table.</T>

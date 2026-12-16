@@ -75,7 +75,7 @@ const ENV_SOURCE_LABEL = ".env";
 
 type Selection =
   | { readonly kind: "api"; readonly repo: string }
-  | { readonly kind: "database"; readonly id: string }
+  | { readonly kind: "database"; readonly id: string; readonly sql?: string }
   | { readonly kind: "access" };
 
 export function CompanyToolsPage() {
@@ -382,6 +382,7 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             readOnly={environment.readOnly}
             database={selectedDatabase}
             databases={environment.databases}
+            initialSql={selection?.kind === "database" ? selection.sql : undefined}
           />
         ) : selection?.kind === "access" && environment !== null ? (
           <AccessView
@@ -391,7 +392,13 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             envName={environment.name}
             readOnly={environment.readOnly}
             databases={environment.databases}
-            onOpenSql={(database) => setSelection({ kind: "database", id: database.id })}
+            onOpenSql={(database, sql) =>
+              setSelection({
+                kind: "database",
+                id: database.id,
+                ...(sql === undefined ? {} : { sql }),
+              })
+            }
           />
         ) : apis.length === 0 &&
           discovery.environments.every((item) => item.databases.length === 0) ? (
