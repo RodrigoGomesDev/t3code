@@ -52,6 +52,7 @@ const fixture = Effect.gen(function* () {
     fs
       .makeDirectory(path.dirname(path.join(root, file)), { recursive: true })
       .pipe(Effect.andThen(fs.writeFileString(path.join(root, file), text)));
+  yield* write("NOTES.md", "A loose file beside the repos.\n");
   yield* write("api/.git/HEAD", "ref: refs/heads/main\n");
   yield* write("api/package.json", '{"dependencies":{"@nestjs/core":"10"}}');
   yield* write("api/src/main.ts", "SwaggerModule.setup('/docs/swagger', app, document);\n");

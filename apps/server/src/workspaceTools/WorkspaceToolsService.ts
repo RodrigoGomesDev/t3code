@@ -170,6 +170,10 @@ const make = Effect.gen(function* () {
 
   const readText = (file: string) => fs.readFileString(file).pipe(Effect.option);
 
+  // A loose file beside the repos (a README, notes) makes `<file>/.git` fail with ENOTDIR rather
+  // than "missing", so any failure counts as absent.
+  const exists = (file: string) => fs.exists(file).pipe(Effect.orElseSucceed(() => false));
+
   const projectRoot = (projectId: ProjectId) =>
     projects.getShell(projectId).pipe(
       Effect.mapError(() => fail("Could not read the project.")),
@@ -182,13 +186,13 @@ const make = Effect.gen(function* () {
     );
 
   const repoDirectories = Effect.fn("WorkspaceTools.repoDirectories")(function* (root: string) {
-    if (yield* fs.exists(path.join(root, ".git"))) return [root];
+    if (yield* exists(path.join(root, ".git"))) return [root];
     const entries = yield* fs.readDirectory(root).pipe(Effect.orElseSucceed(() => []));
     const repos: string[] = [];
     for (const entry of entries.toSorted()) {
       if (entry.startsWith(".") || entry.startsWith("_") || entry === "node_modules") continue;
       const dir = path.join(root, entry);
-      if (yield* fs.exists(path.join(dir, ".git"))) repos.push(dir);
+      if (yield* exists(path.join(dir, ".git"))) repos.push(dir);
     }
     return repos;
   });
@@ -278,7 +282,7 @@ const make = Effect.gen(function* () {
     for (const entry of entries.toSorted()) {
       if (entry.startsWith(".")) continue;
       const appDir = path.join(appsDir, entry);
-      if (!(yield* fs.exists(path.join(appDir, "package.json")))) continue;
+      if (!(yield* exists(path.join(appDir, "package.json")))) continue;
       const app = yield* repoInfo(appDir);
       if (app.kind === "nestjs" || app.kind === "fastapi" || app.kind === "nextjs") {
         apps.push({ ...app, name: `${root.name}/${entry}` });
