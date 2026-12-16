@@ -19,6 +19,7 @@ import {
   FileTextIcon,
   InfoIcon,
   KeyRoundIcon,
+  LayoutDashboardIcon,
   LockIcon,
   RefreshCwIcon,
   SendIcon,
@@ -54,6 +55,7 @@ import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { type ApiEndpoint, fillPath, parseOpenApi } from "./openApi";
 import { filterOperations, operationKey, parseContract } from "./apiContract";
 import { ApiContractView } from "./ApiContractView";
+import { CompanyOverview } from "./CompanyOverview";
 import {
   pickEnvironmentName,
   readLastToolsProject,
@@ -80,6 +82,7 @@ const AWS_SOURCE_LABEL = "AWS Secrets Manager";
 const ENV_SOURCE_LABEL = ".env";
 
 type Selection =
+  | { readonly kind: "overview" }
   | { readonly kind: "api"; readonly repo: string }
   | { readonly kind: "database"; readonly id: string; readonly sql?: string }
   | { readonly kind: "access" };
@@ -228,10 +231,6 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             names,
           ),
         });
-        const firstApi = response.value.repos.find((repo) => repo.openApiPath !== null);
-        setSelection(
-          (current) => current ?? (firstApi ? { kind: "api", repo: firstApi.name } : null),
-        );
       },
     );
     return () => {
@@ -260,6 +259,10 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
     selection?.kind === "database"
       ? environment?.databases.find((database) => database.id === selection.id)
       : undefined;
+  const pickEnvironment = (value: string) => {
+    setEnvName(value);
+    writeLastToolsProject({ environmentId, projectId, envName: value });
+  };
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -281,8 +284,7 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             onValueChange={(next) => {
               const value = next[0];
               if (typeof value !== "string") return;
-              setEnvName(value);
-              writeLastToolsProject({ environmentId, projectId, envName: value });
+              pickEnvironment(value);
             }}
           >
             {discovery.environments.map((item) => (
@@ -300,6 +302,13 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
         </div>
         <ScrollArea className="min-h-0 flex-1">
           <div className="flex flex-col gap-1 p-2">
+            <NavRow
+              icon={<LayoutDashboardIcon />}
+              title={gt`Overview`}
+              detail=""
+              active={selection === null || selection.kind === "overview"}
+              onClick={() => setSelection({ kind: "overview" })}
+            />
             {(discovery.agents ?? []).length > 0 ? (
               <>
                 <span className="px-2 pt-1 font-medium text-muted-foreground text-xs uppercase tracking-wide">
@@ -423,7 +432,8 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             }
           />
         ) : apis.length === 0 &&
-          discovery.environments.every((item) => item.databases.length === 0) ? (
+          discovery.environments.every((item) => item.databases.length === 0) &&
+          (discovery.agents ?? []).length === 0 ? (
           <ScrollArea className="min-h-0 flex-1">
             <div className="mx-auto flex max-w-2xl flex-col gap-3 p-6">
               <p className="font-medium text-sm">
@@ -433,9 +443,16 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
             </div>
           </ScrollArea>
         ) : (
-          <p className="m-auto p-6 text-center text-muted-foreground text-sm">
-            <T>Pick an API or a database on the left.</T>
-          </p>
+          <CompanyOverview
+            environmentId={environmentId}
+            projectId={projectId}
+            discovery={discovery}
+            envName={envName}
+            onPickEnvironment={pickEnvironment}
+            onOpenApi={(repo) => setSelection({ kind: "api", repo: repo.name })}
+            onOpenDatabase={(database) => setSelection({ kind: "database", id: database.id })}
+            onOpenAccess={() => setSelection({ kind: "access" })}
+          />
         )}
       </div>
     </div>

@@ -25161,7 +25161,6 @@
   "a35b08eeb438f4ce": "Databases",
   "faefd05f59f923f9": "No database settings in this environment's .env files.",
   "b624072e83320751": "Read .env files again",
-  "89fcebfa9a2a0949": "Pick an API or a database on the left.",
   "39de5e2fc78d528d": "Type this environment's base URL to load its routes.",
   "1e475839338f3d99": "Could not read this project's repos.",
   "9f099dff5c400e4b": "The API did not answer. Is it running? Start it from the project's scripts.",
@@ -25441,5 +25440,50 @@
   "aca60142b9b4d47e": "Group chats by project: each project becomes a folder with its recent chats, and projects sit under the folder that holds them.",
   "8a595b148fe04689": "Group by project",
   "8be2eafdb23ef77c": "Focus sidebar on this company",
-  "78a80ed923efa52a": "Sidebar: Focus Project"
+  "78a80ed923efa52a": "Sidebar: Focus Project",
+  "d87f14c8d9a1e099": "Overview",
+  "9ac95b396ad08f59": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " database"],
+        "other": [["count"], " databases"]
+      }
+    ]
+  ],
+  "ad2b701c151a2137": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " API address"],
+        "other": [["count"], " API addresses"]
+      }
+    ]
+  ],
+  "72103edd8074f58c": "Shortcuts",
+  "3377f0f56d5409dc": "Test an API",
+  "0faf473eefa4c4f6": "Query a database",
+  "4836a8dd54ad3ac6": "Users and permissions",
+  "87f7069d87feb991": "New thread in this project",
+  "b4c9d3fd0b4cad8b": {
+    "t": "p",
+    "i": 1,
+    "c": [
+      "No area chats yet. Add a briefing in ",
+      {
+        "t": "code",
+        "i": 2,
+        "c": ".kov/agents/<area>.md"
+      },
+      " and each one becomes a chat you can always come back to."
+    ]
+  },
+  "7eefcf3b749b10fe": "Environments",
+  "e9fd5f394cc0dbc6": "No environment found in the repos' .env files.",
+  "f7bef03f31d0dad4": "read-only",
+  "3bfb60e70a436a55": "Repos",
+  "89048a0d9278b39c": "No repo found in this project's folder.",
+  "50542331f75f950f": "API contract"
 }
