@@ -1,4 +1,11 @@
 {
+  "4cc9ed2c772e9989": "O modelo não conseguiu escrever o SQL.",
+  "01b1753ba06262d3": "Corrigir com IA",
+  "b08f640963a8538a": "Usa o modelo de geração de texto das Configurações, só com as tabelas que importam",
+  "f510356291976f4f": "Desfazer",
+  "94dbb7b6f20e3604": "Escrever com IA",
+  "7d1edf63cfed7c0d": "Descreva a consulta, ex.: usuários ativos criados nesta semana",
+  "997379cd8e41ee8c": "Descreva a consulta",
   "84812193fb7b65df": [
     ["count", "plural", { "=1": "Leu logs", "other": ["Leu logs ", ["count"], " vezes"] }]
   ],

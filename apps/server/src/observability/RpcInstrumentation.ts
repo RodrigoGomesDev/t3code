@@ -120,6 +120,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.databaseSchema]: "server",
   [WS_METHODS.workspaceToolsDiscover]: "server",
   [WS_METHODS.workspaceToolsLabels]: "server",
+  [WS_METHODS.workspaceToolsSuggestSql]: "server",
   [WS_METHODS.workspaceToolsQuery]: "server",
   [WS_METHODS.workspaceToolsSchema]: "server",
   [WS_METHODS.workspaceToolsGetSavedQueries]: "server",

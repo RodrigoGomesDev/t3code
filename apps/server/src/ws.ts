@@ -323,6 +323,7 @@ import * as OtlpEndpointCheck from "./observability/OtlpEndpointCheck.ts";
 import * as HttpClientService from "./httpClient/HttpClientService.ts";
 import * as DatabaseService from "./database/DatabaseService.ts";
 import * as WorkspaceToolsService from "./workspaceTools/WorkspaceToolsService.ts";
+import { suggestSql } from "./workspaceTools/sqlAssist.ts";
 import * as CloudWatchLogsService from "./workspaceTools/CloudWatchLogsService.ts";
 import * as TextGenerators from "./textGeneration/TextGenerators.ts";
 import * as SourceControlRepositoryService from "./sourceControl/SourceControlRepositoryService.ts";
@@ -4339,6 +4340,10 @@ const layerWsRpc = (
           [WS_METHODS.databaseSchema]: (input) => database.schema(input.url),
           [WS_METHODS.workspaceToolsDiscover]: (input) => workspaceTools.discover(input.projectId),
           [WS_METHODS.workspaceToolsLabels]: (input) => workspaceTools.labels(input.projectId),
+          [WS_METHODS.workspaceToolsSuggestSql]: (input) =>
+            suggestSql(input).pipe(
+              Effect.provideService(WorkspaceToolsService.WorkspaceToolsService, workspaceTools),
+            ),
           [WS_METHODS.workspaceToolsQuery]: (input) => workspaceTools.query(input),
           [WS_METHODS.workspaceToolsSchema]: (input) => workspaceTools.schema(input),
           [WS_METHODS.workspaceToolsGetSavedQueries]: (input) =>

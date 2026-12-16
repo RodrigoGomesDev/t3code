@@ -14,7 +14,10 @@ import {
   LockIcon,
   PlayIcon,
   RefreshCwIcon,
+  PenLineIcon,
   Trash2Icon,
+  Undo2Icon,
+  WrenchIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -28,7 +31,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { ScrollArea } from "../ui/scroll-area";
 import { Spinner } from "../ui/spinner";
-import { Textarea } from "../ui/textarea";
+import { SqlEditor } from "../database/SqlEditor";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import {
   newSavedQueryId,
@@ -73,6 +76,7 @@ export function DatabaseView(props: {
   const historyKey = `${projectId}:${props.database.id}`;
   const readSchema = useAtomCommand(serverEnvironment.workspaceToolsSchema);
   const runQuery = useAtomCommand(serverEnvironment.workspaceToolsQuery);
+  const suggestSqlCommand = useAtomCommand(serverEnvironment.workspaceToolsSuggestSql);
   const getSavedQueries = useAtomCommand(serverEnvironment.workspaceToolsGetSavedQueries);
   const saveSavedQueries = useAtomCommand(serverEnvironment.workspaceToolsSaveSavedQueries, {
     reportFailure: true,
@@ -92,6 +96,42 @@ export function DatabaseView(props: {
   // Only the latest run may write its results; an older one finishing late is dropped.
   const runToken = useRef(0);
   const failedMessage = gt`The server could not run this query.`;
+  // Writing SQL with the cheap text-generation model.
+  const [aiRequest, setAiRequest] = useState<string | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  // The editor's SQL before the model replaced it, for Undo.
+  const [sqlBeforeAi, setSqlBeforeAi] = useState<string | null>(null);
+  const aiFailedMessage = gt`The model could not write the SQL.`;
+
+  const suggest = async (request: string, error?: string) => {
+    if (request.trim() === "" || aiBusy) return;
+    setAiBusy(true);
+    setAiError(null);
+    const before = sql;
+    const response = await suggestSqlCommand({
+      environmentId,
+      input: {
+        ...ref,
+        request,
+        sql: error === undefined ? sql : (lastRunSql ?? sql),
+        ...(error === undefined ? {} : { error }),
+        readOnly: props.readOnly || !allowWrites,
+      },
+    });
+    setAiBusy(false);
+    if (response._tag !== "Success") {
+      setAiError(aiFailedMessage);
+      return;
+    }
+    if (response.value._tag === "Failed") {
+      setAiError(response.value.message);
+      return;
+    }
+    setSqlBeforeAi(before);
+    setSql(response.value.sql);
+    setAiRequest(null);
+  };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads the project's saved queries from the server.
   useEffect(() => {
@@ -344,18 +384,56 @@ export function DatabaseView(props: {
             void run(sql);
           }}
         >
-          <Textarea
-            size="sm"
-            rows={5}
+          {aiRequest !== null ? (
+            <div className="flex items-center gap-1.5">
+              <Input
+                size="sm"
+                autoFocus
+                value={aiRequest}
+                disabled={aiBusy}
+                placeholder={gt`Describe the query, e.g. active users created this week`}
+                aria-label={gt`Describe the query`}
+                onChange={(event) => setAiRequest(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void suggest(aiRequest);
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    setAiRequest(null);
+                    setAiError(null);
+                  }
+                }}
+              />
+              <Button
+                size="xs"
+                disabled={aiBusy || aiRequest.trim() === ""}
+                onClick={() => void suggest(aiRequest)}
+              >
+                {aiBusy ? <Spinner /> : <PenLineIcon />}
+                <T>Write</T>
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => {
+                  setAiRequest(null);
+                  setAiError(null);
+                }}
+              >
+                <T>Cancel</T>
+              </Button>
+            </div>
+          ) : null}
+          {aiError !== null ? <p className="text-destructive text-xs">{aiError}</p> : null}
+          <SqlEditor
             value={sql}
-            aria-label={gt`SQL query`}
-            onChange={(event) => setSql(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault();
-                void run(sql);
-              }
+            onChange={(next) => {
+              setSql(next);
+              setSqlBeforeAi(null);
             }}
+            tables={tables}
+            onRun={() => void run(sql)}
           />
           <div className="flex flex-wrap items-center gap-2">
             {props.readOnly ? (
@@ -378,6 +456,33 @@ export function DatabaseView(props: {
               </ToggleGroup>
             )}
             <div className="ml-auto flex items-center gap-1.5">
+              {sqlBeforeAi !== null ? (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => {
+                    setSql(sqlBeforeAi);
+                    setSqlBeforeAi(null);
+                  }}
+                >
+                  <Undo2Icon />
+                  <T>Undo</T>
+                </Button>
+              ) : null}
+              {aiRequest === null ? (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  title={gt`Uses the text-generation model from Settings, with only the tables that matter`}
+                  onClick={() => {
+                    setAiRequest("");
+                    setAiError(null);
+                  }}
+                >
+                  <PenLineIcon />
+                  <T>Write with AI</T>
+                </Button>
+              ) : null}
               {savingName !== null ? (
                 <>
                   <Input
@@ -434,7 +539,18 @@ export function DatabaseView(props: {
         {output.kind === "single" ? (
           <>
             {shownResult !== null && lastRunSql !== null ? (
-              <div className="flex shrink-0 justify-end border-b px-2 py-1">
+              <div className="flex shrink-0 justify-end gap-1.5 border-b px-2 py-1">
+                {shownResult._tag === "Failed" ? (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={aiBusy}
+                    onClick={() => void suggest("Fix this query so it runs.", shownResult.message)}
+                  >
+                    {aiBusy ? <Spinner /> : <WrenchIcon />}
+                    <T>Fix with AI</T>
+                  </Button>
+                ) : null}
                 <AskAiButton
                   environmentId={environmentId}
                   projectId={projectId}

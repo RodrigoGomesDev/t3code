@@ -452,6 +452,8 @@ import {
   WorkspaceDiscoverInput,
   WorkspaceDiscovery,
   WorkspaceLabels,
+  WorkspaceSqlSuggestInput,
+  WorkspaceSqlSuggestResult,
   WorkspaceGetSavedQueriesInput,
   WorkspaceLogGroupsInput,
   WorkspaceLogGroupsResult,
@@ -719,6 +721,7 @@ export const WS_METHODS = {
   databaseSchema: "database.schema",
   workspaceToolsDiscover: "workspaceTools.discover",
   workspaceToolsLabels: "workspaceTools.labels",
+  workspaceToolsSuggestSql: "workspaceTools.suggestSql",
   workspaceToolsQuery: "workspaceTools.query",
   workspaceToolsSchema: "workspaceTools.schema",
   workspaceToolsGetSavedQueries: "workspaceTools.getSavedQueries",
@@ -1402,6 +1405,12 @@ const WsWorkspaceToolsDiscoverRpc = Rpc.make(WS_METHODS.workspaceToolsDiscover, 
 const WsWorkspaceToolsLabelsRpc = Rpc.make(WS_METHODS.workspaceToolsLabels, {
   payload: WorkspaceDiscoverInput,
   success: WorkspaceLabels,
+  error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
+});
+
+const WsWorkspaceToolsSuggestSqlRpc = Rpc.make(WS_METHODS.workspaceToolsSuggestSql, {
+  payload: WorkspaceSqlSuggestInput,
+  success: WorkspaceSqlSuggestResult,
   error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
 });
 
@@ -2937,6 +2946,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsDatabaseSchemaRpc,
   WsWorkspaceToolsDiscoverRpc,
   WsWorkspaceToolsLabelsRpc,
+  WsWorkspaceToolsSuggestSqlRpc,
   WsWorkspaceToolsQueryRpc,
   WsWorkspaceToolsSchemaRpc,
   WsWorkspaceToolsGetSavedQueriesRpc,

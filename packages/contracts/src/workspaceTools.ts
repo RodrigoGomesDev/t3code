@@ -118,6 +118,25 @@ export type WorkspaceQueryResult = DatabaseQueryResult;
 export const WorkspaceSchemaResult = DatabaseSchemaResult;
 export type WorkspaceSchemaResult = DatabaseSchemaResult;
 
+export const WorkspaceSqlSuggestInput = Schema.Struct({
+  ...WorkspaceDatabaseRef.fields,
+  /** What the user wants, in their words. */
+  request: Schema.String,
+  /** The editor's SQL, if any. */
+  sql: Schema.String,
+  /** The last run's error, to fix the SQL. */
+  error: Schema.optional(Schema.String),
+  /** Only shapes the prompt; queries enforce read-only on their own. */
+  readOnly: Schema.Boolean,
+});
+export type WorkspaceSqlSuggestInput = typeof WorkspaceSqlSuggestInput.Type;
+
+export const WorkspaceSqlSuggestResult = Schema.Union([
+  Schema.TaggedStruct("Sql", { sql: Schema.String }),
+  Schema.TaggedStruct("Failed", { message: Schema.String }),
+]);
+export type WorkspaceSqlSuggestResult = typeof WorkspaceSqlSuggestResult.Type;
+
 export class WorkspaceToolsError extends Schema.TaggedError<WorkspaceToolsError>()(
   "WorkspaceToolsError",
   { message: Schema.String },

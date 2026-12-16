@@ -1,4 +1,11 @@
 {
+  "4cc9ed2c772e9989": "The model could not write the SQL.",
+  "01b1753ba06262d3": "Fix with AI",
+  "b08f640963a8538a": "Uses the text-generation model from Settings, with only the tables that matter",
+  "f510356291976f4f": "Undo",
+  "94dbb7b6f20e3604": "Write with AI",
+  "7d1edf63cfed7c0d": "Describe the query, e.g. active users created this week",
+  "997379cd8e41ee8c": "Describe the query",
   "84812193fb7b65df": [
     ["count", "plural", { "=1": "Read logs", "other": ["Read logs ", ["count"], " times"] }]
   ],
