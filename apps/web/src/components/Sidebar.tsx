@@ -156,6 +156,7 @@ import {
   usePrimaryEnvironmentId,
 } from "../state/environments";
 import {
+  readProjects,
   readThreadShell,
   useAllEnvironmentProjectSnapshotsReady,
   useDelegatedUnderParent,
@@ -270,6 +271,7 @@ import {
   SidebarThreadGroup,
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
+import { lastToolsSearch, readLastToolsProject } from "./companyTools/companyTools.logic";
 import { SidebarAreas } from "./sidebar/SidebarAreas";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
@@ -3681,7 +3683,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           </SidebarGroup>
         }
       >
-        {isSearchingThreads ? null : <SidebarAreas projects={areaProjects} />}
+        {isSearchingThreads ? null : (
+          <SidebarAreas
+            projects={areaProjects}
+            toolsShortcutLabel={shortcutLabelForCommand(keybindings, "tools.open") ?? null}
+            onOpenTools={() => {
+              const only = areaProjects.length === 1 ? areaProjects[0] : undefined;
+              void router.navigate({
+                to: "/tools",
+                search: only
+                  ? { env: only.environmentId, project: only.projectId }
+                  : lastToolsSearch(readLastToolsProject(), readProjects()),
+              });
+            }}
+          />
+        )}
         <SidebarGroup className="flex-1" role="presentation">
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (

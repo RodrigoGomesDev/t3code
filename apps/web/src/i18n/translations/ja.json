@@ -22827,5 +22827,17 @@
   "3a38d8a4f875951a": "Agents",
   "bf340a09ed2a8148": ["Open the ", ["name"], " chat"],
   "fd692462269ab29e": "Areas",
-  "42850311a5c8f082": "Kov could not open this agent's chat."
+  "42850311a5c8f082": "Kov could not open this agent's chat.",
+  "20414ef8a6f9f0dc": "Quick panels",
+  "9ab9fe4f77d52ea4": "Files",
+  "b98f4cb358bc04f5": "Browse the project's files beside the chat",
+  "0cec170759c63f7f": "Diff",
+  "c107e5c7c26725bb": "See what changed",
+  "18f086aecc3c2425": "HTTP",
+  "a8f6f17da4d7bc7e": "Test an API request",
+  "01061793e40e91cb": "Database",
+  "b0881b7b46e225eb": "Tools",
+  "c76256d61ea70192": "Tools for this project: APIs, databases, access and contracts",
+  "822c4f6b62aa54e1": "Open project files",
+  "0d0fd1b0216810be": "Tools: APIs, databases and access"
 }

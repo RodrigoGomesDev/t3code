@@ -37,6 +37,7 @@ import {
 } from "./chat/optimisticUserMessages";
 import { useTimelineRewind } from "./chat/useTimelineRewind";
 import { useThreadLifecycle } from "./chat/useThreadLifecycle";
+import { ThreadQuickActions } from "./chat/ThreadQuickActions";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
 import { useComposerSend } from "./chat/useComposerSend";
@@ -2871,6 +2872,7 @@ export default function ChatView(props: ChatViewProps) {
     keepFileSurfaceStable,
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
+    onToggleDiffStable,
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,
     toggleRightPanelMaximizedStable,
@@ -4086,6 +4088,23 @@ export default function ChatView(props: ChatViewProps) {
                 : {})}
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
             />
+            {activeProject && !poppedOut ? (
+              <ThreadQuickActions
+                onOpenFiles={addFilesSurfaceStable}
+                onOpenDiff={diffAvailable ? onToggleDiffStable : null}
+                onOpenHttp={addHttpClientSurfaceStable}
+                onOpenDatabase={addDatabaseSurfaceStable}
+                onOpenTools={() =>
+                  void navigate({
+                    to: "/tools",
+                    search: { env: activeProject.environmentId, project: activeProject.id },
+                  })
+                }
+                diffShortcutLabel={shortcutLabelForCommand(keybindings, "diff.toggle")}
+                toolsShortcutLabel={shortcutLabelForCommand(keybindings, "tools.open")}
+                rightPanelOpen={inlineRightPanelOwnsTitleBar}
+              />
+            ) : null}
           </header>
         )}
 

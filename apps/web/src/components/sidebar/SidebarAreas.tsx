@@ -1,5 +1,5 @@
 import type { EnvironmentId, ProjectId, WorkspaceAgent } from "@t3tools/contracts";
-import { BotIcon, ChevronDownIcon } from "lucide-react";
+import { BotIcon, ChevronDownIcon, WrenchIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useEffect, useState } from "react";
 
@@ -48,7 +48,11 @@ const writeOpen = (open: boolean) => {
  * One fixed chat per area: the agents a company keeps in `.kov/agents` sit on top of the
  * sidebar, and a click continues that agent's conversation instead of starting a new one.
  */
-export function SidebarAreas(props: { projects: ReadonlyArray<SidebarAreaProject> }) {
+export function SidebarAreas(props: {
+  projects: ReadonlyArray<SidebarAreaProject>;
+  onOpenTools: () => void;
+  toolsShortcutLabel: string | null;
+}) {
   const gt = useGT();
   const discover = useAtomCommand(serverEnvironment.workspaceToolsDiscover);
   const openAgentThread = useOpenAgentThread();
@@ -78,57 +82,80 @@ export function SidebarAreas(props: { projects: ReadonlyArray<SidebarAreaProject
   const groups: ProjectAgents[] = props.projects
     .map((project) => ({ project, agents: agentsByProject.get(projectKey(project)) ?? [] }))
     .filter((group) => group.agents.length > 0);
-  if (groups.length === 0) return null;
   const showProjectNames = groups.length > 1;
 
   return (
     <div className="flex flex-col gap-0.5 px-2 pb-2" data-testid="sidebar-areas">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => {
-          setOpen(!open);
-          writeOpen(!open);
-        }}
-        className="flex h-6 items-center gap-1 rounded-md px-2 text-left font-medium text-sidebar-foreground/80 text-xs hover:text-sidebar-foreground"
-      >
-        <span className="flex-1">
-          <T>Areas</T>
-        </span>
-        <ChevronDownIcon aria-hidden className={cn("size-3.5", !open && "-rotate-90")} />
-      </button>
-      {open
-        ? groups.map((group) => (
-            <div key={projectKey(group.project)} className="flex flex-col">
-              {showProjectNames ? (
-                <span className="truncate px-2 pt-1 text-2xs text-sidebar-foreground/60">
-                  {group.project.name}
-                </span>
-              ) : null}
-              <SidebarMenu>
-                {group.agents.map((agent) => (
-                  <SidebarMenuItem key={agent.id}>
-                    <SidebarMenuButton
-                      size="sm"
-                      aria-label={gt`Open the ${{ name: agent.name }} chat`}
-                      onClick={() => {
-                        if (isMobile) setOpenMobile(false);
-                        void openAgentThread(
-                          group.project.environmentId,
-                          group.project.projectId,
-                          agent,
-                        );
-                      }}
-                    >
-                      <BotIcon />
-                      <span className="truncate">{agent.name}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </div>
-          ))
-        : null}
+      {/* Named, at the top: the Tools page used to hide behind a footer icon. */}
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            size="sm"
+            onClick={() => {
+              if (isMobile) setOpenMobile(false);
+              props.onOpenTools();
+            }}
+          >
+            <WrenchIcon />
+            <span className="flex-1 truncate">
+              <T>Tools: APIs, databases and access</T>
+            </span>
+            {props.toolsShortcutLabel ? (
+              <span className="text-sidebar-foreground/60 text-xs">{props.toolsShortcutLabel}</span>
+            ) : null}
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+      {groups.length === 0 ? null : (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => {
+              setOpen(!open);
+              writeOpen(!open);
+            }}
+            className="flex h-6 items-center gap-1 rounded-md px-2 text-left font-medium text-sidebar-foreground/80 text-xs hover:text-sidebar-foreground"
+          >
+            <span className="flex-1">
+              <T>Areas</T>
+            </span>
+            <ChevronDownIcon aria-hidden className={cn("size-3.5", !open && "-rotate-90")} />
+          </button>
+          {open
+            ? groups.map((group) => (
+                <div key={projectKey(group.project)} className="flex flex-col">
+                  {showProjectNames ? (
+                    <span className="truncate px-2 pt-1 text-2xs text-sidebar-foreground/60">
+                      {group.project.name}
+                    </span>
+                  ) : null}
+                  <SidebarMenu>
+                    {group.agents.map((agent) => (
+                      <SidebarMenuItem key={agent.id}>
+                        <SidebarMenuButton
+                          size="sm"
+                          aria-label={gt`Open the ${{ name: agent.name }} chat`}
+                          onClick={() => {
+                            if (isMobile) setOpenMobile(false);
+                            void openAgentThread(
+                              group.project.environmentId,
+                              group.project.projectId,
+                              agent,
+                            );
+                          }}
+                        >
+                          <BotIcon />
+                          <span className="truncate">{agent.name}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </div>
+              ))
+            : null}
+        </>
+      )}
     </div>
   );
 }

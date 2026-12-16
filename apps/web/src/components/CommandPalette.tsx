@@ -67,6 +67,7 @@ import {
   BotIcon,
   SendIcon,
   DatabaseIcon,
+  FileCodeIcon,
   WrenchIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
@@ -1843,7 +1844,18 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:open-http-client",
-      searchTerms: ["http", "request", "api", "rest", "insomnia", "postman", "curl", "panel"],
+      searchTerms: [
+        "http",
+        "request",
+        "api",
+        "rest",
+        "insomnia",
+        "postman",
+        "curl",
+        "panel",
+        "testar",
+        "requisição",
+      ],
       title: gt`Open HTTP client`,
       icon: <SendIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
@@ -1853,11 +1865,32 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:open-database",
-      searchTerms: ["database", "sql", "postgres", "query", "tables", "db", "panel"],
+      searchTerms: [
+        "database",
+        "sql",
+        "postgres",
+        "query",
+        "tables",
+        "db",
+        "panel",
+        "banco",
+        "consultar",
+        "tabelas",
+      ],
       title: gt`Open database`,
       icon: <DatabaseIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(threadRef, "database");
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:open-project-files",
+      searchTerms: ["files", "explorer", "tree", "code", "source", "arquivos", "código", "pastas"],
+      title: gt`Open project files`,
+      icon: <FileCodeIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(threadRef, "files");
       },
     });
   }
@@ -2127,6 +2160,10 @@ function OpenCommandPaletteDialog(props: {
       "empresa",
       "access",
       "acesso",
+      "contract",
+      "contrato",
+      "openapi",
+      "rotas",
     ],
     title: gt`Open tools (APIs and databases)`,
     icon: <WrenchIcon className={ITEM_ICON_CLASS} />,

@@ -1,0 +1,113 @@
+import { DatabaseIcon, FileCodeIcon, GitCompareIcon, GlobeIcon, WrenchIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { useGT } from "gt-react";
+
+import { cn } from "~/lib/utils";
+
+import { Button } from "../ui/button";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+
+export interface ThreadQuickActionsProps {
+  readonly onOpenFiles: () => void;
+  readonly onOpenDiff: (() => void) | null;
+  readonly onOpenHttp: () => void;
+  readonly onOpenDatabase: () => void;
+  readonly onOpenTools: () => void;
+  readonly diffShortcutLabel: string | null;
+  readonly toolsShortcutLabel: string | null;
+  /**
+   * With the right panel closed its toggles sit over the header's end, so the bar leaves room
+   * for them. With it open the chat column is narrow: icons only, beside the details toggle.
+   */
+  readonly rightPanelOpen: boolean;
+}
+
+function QuickAction(props: {
+  icon: ReactNode;
+  label: string;
+  hint: string;
+  shortcut: string | null;
+  compact: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <SharedTooltipTrigger
+      side="bottom"
+      render={
+        <Button
+          aria-label={props.label}
+          className="shrink-0"
+          size="compact"
+          variant="ghost-muted"
+          onClick={props.onClick}
+        />
+      }
+      label={props.shortcut ? `${props.hint} (${props.shortcut})` : props.hint}
+    >
+      {props.icon}
+      {/* The label hides on narrow windows; the icon and tooltip stay. */}
+      <span className={props.compact ? "sr-only" : "max-xl:hidden"}>{props.label}</span>
+    </SharedTooltipTrigger>
+  );
+}
+
+/**
+ * The everyday panels, named, in the thread header: no need to know the right panel's "+"
+ * to find files, the diff, the HTTP client, the database or the Tools page.
+ */
+export function ThreadQuickActions(props: ThreadQuickActionsProps) {
+  const gt = useGT();
+  return (
+    <div
+      role="toolbar"
+      aria-label={gt`Quick panels`}
+      className={cn(
+        "flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag] max-sm:hidden",
+        props.rightPanelOpen ? "me-8" : "me-32",
+      )}
+    >
+      <QuickAction
+        icon={<FileCodeIcon />}
+        label={gt({ context: "thread header button" })`Files`}
+        hint={gt`Browse the project's files beside the chat`}
+        shortcut={null}
+        compact={props.rightPanelOpen}
+        onClick={props.onOpenFiles}
+      />
+      {props.onOpenDiff ? (
+        <QuickAction
+          icon={<GitCompareIcon />}
+          label={gt({ context: "thread header button" })`Diff`}
+          hint={gt`See what changed`}
+          shortcut={props.diffShortcutLabel}
+          compact={props.rightPanelOpen}
+          onClick={props.onOpenDiff}
+        />
+      ) : null}
+      <QuickAction
+        icon={<GlobeIcon />}
+        label={gt({ context: "thread header button" })`HTTP`}
+        hint={gt`Test an API request`}
+        shortcut={null}
+        compact={props.rightPanelOpen}
+        onClick={props.onOpenHttp}
+      />
+      <QuickAction
+        icon={<DatabaseIcon />}
+        label={gt({ context: "thread header button" })`Database`}
+        hint={gt`Query a database`}
+        shortcut={null}
+        compact={props.rightPanelOpen}
+        onClick={props.onOpenDatabase}
+      />
+      <QuickAction
+        icon={<WrenchIcon />}
+        label={gt({ context: "thread header button" })`Tools`}
+        hint={gt`Tools for this project: APIs, databases, access and contracts`}
+        shortcut={props.toolsShortcutLabel}
+        compact={props.rightPanelOpen}
+        onClick={props.onOpenTools}
+      />
+    </div>
+  );
+}
