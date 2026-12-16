@@ -206,3 +206,47 @@ export const WorkspaceLogsResult = Schema.Union([
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
 export type WorkspaceLogsResult = typeof WorkspaceLogsResult.Type;
+
+export const WorkspaceCognitoUsersInput = Schema.Struct({
+  projectId: ProjectId,
+  environment: Schema.String,
+  /** An email, the start of one, or a user's sub. */
+  query: Schema.String,
+});
+export type WorkspaceCognitoUsersInput = typeof WorkspaceCognitoUsersInput.Type;
+
+export const WorkspaceCognitoUser = Schema.Struct({
+  username: Schema.String,
+  status: Schema.String,
+  enabled: Schema.Boolean,
+  email: Schema.NullOr(Schema.String),
+  emailVerified: Schema.Boolean,
+  name: Schema.NullOr(Schema.String),
+  sub: Schema.NullOr(Schema.String),
+  /** ISO times, as AWS writes them. */
+  created: Schema.NullOr(Schema.String),
+  modified: Schema.NullOr(Schema.String),
+  groups: Schema.Array(Schema.String),
+});
+export type WorkspaceCognitoUser = typeof WorkspaceCognitoUser.Type;
+
+export const WorkspaceCognitoPoolMatch = Schema.Struct({
+  poolId: Schema.String,
+  poolName: Schema.String,
+  users: Schema.Array(WorkspaceCognitoUser),
+});
+export type WorkspaceCognitoPoolMatch = typeof WorkspaceCognitoPoolMatch.Type;
+
+export const WorkspaceCognitoUsersResult = Schema.Union([
+  Schema.TaggedStruct("Users", {
+    /** Only the pools where someone matched. */
+    matches: Schema.Array(WorkspaceCognitoPoolMatch),
+    searchedPools: Schema.Number,
+    /** Pools AWS refused to search. */
+    failures: Schema.Array(Schema.Struct({ poolName: Schema.String, message: Schema.String })),
+    profile: Schema.String,
+    region: Schema.NullOr(Schema.String),
+  }),
+  Schema.TaggedStruct("Failed", { message: Schema.String }),
+]);
+export type WorkspaceCognitoUsersResult = typeof WorkspaceCognitoUsersResult.Type;

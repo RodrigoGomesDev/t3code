@@ -722,6 +722,29 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "user-lookup": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                "=1": "Looked up a sign-in user",
+                other: part`Looked up sign-in users ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                "=1": "Tried to look up a sign-in user",
+                other: part`Tried to look up sign-in users ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "database-query": {
       const count = selected.length;
       label = done

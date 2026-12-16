@@ -127,6 +127,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.workspaceToolsSaveSavedQueries]: "server",
   [WS_METHODS.workspaceToolsLogGroups]: "server",
   [WS_METHODS.workspaceToolsLogs]: "server",
+  [WS_METHODS.workspaceToolsCognitoUsers]: "server",
   [WS_METHODS.serverListTextGeneratorModels]: "server",
   [WS_METHODS.serverPrepareTriage]: "server",
   [WS_METHODS.serverGetUsageSummary]: "server",

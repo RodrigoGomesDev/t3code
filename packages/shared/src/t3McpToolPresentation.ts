@@ -55,6 +55,7 @@ export type T3McpToolSummaryAction =
   | "database-query"
   | "http-request"
   | "cloud-logs"
+  | "user-lookup"
   | "environment-read"
   | "environment-links"
   | "environment-link"
@@ -479,6 +480,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
   kov_http_request: tool(["Send", "Sending", "Sent", "an HTTP request"], "http-request", "browser"),
   kov_log_groups: tool(["List", "Listing", "Listed", "log groups"], "cloud-logs"),
   kov_logs: tool(["Read", "Reading", "Read", "logs"], "cloud-logs"),
+  kov_cognito_users: tool(["Look up", "Looking up", "Looked up", "sign-in users"], "user-lookup"),
   t3_attachment_prepare_upload: tool(
     ["Prepare", "Preparing", "Prepared", "an attachment upload"],
     "attachment-prepare",

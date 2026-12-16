@@ -1,4 +1,82 @@
 {
+  "38bc88e5f7a23e21": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Looked up a sign-in user",
+        "other": ["Looked up sign-in users ", ["count"], " times"]
+      }
+    ]
+  ],
+  "5ea46aa21d3e3cce": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tried to look up a sign-in user",
+        "other": ["Tried to look up sign-in users ", ["count"], " times"]
+      }
+    ]
+  ],
+  "602d5e300c0f998d": "See everything about the user",
+  "2acc7aa4e90d927d": "Resend the invite email",
+  "b050a7b137b90b0b": "Send a password reset",
+  "1081e6ba139d395a": "Enable the user",
+  "0efca4f3a7124ee2": "Disabled: they cannot sign in until enabled.",
+  "d701b0bc051d3a26": "Never set their own password: they must sign in with the temporary one, or get a new invite.",
+  "0af43fed411b18c3": "Must reset their password before signing in.",
+  "7eae4d5e2aa2a4b4": "Signed up but never confirmed the code sent by email.",
+  "e9a143779fc00307": ["Status ", ["_gt_1"], " may block sign-in."],
+  "44127804a1002bd6": "Email, the start of one, or the user's sub",
+  "e1c4989602c0b593": "Who to look up",
+  "5eebe49aa508f508": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["total"], " found in ", ["count"], " pool searched"],
+        "other": [["total"], " found in ", ["count"], " pools searched"]
+      }
+    ]
+  ],
+  "9d3f20424c531fb5": "DISABLED",
+  "f9f052c4cfd4e58e": "Copies the command. It changes the user in AWS when you run it.",
+  "7f6a28ef0d0dcae6": "Copies the command. It only reads.",
+  "3d2362342f1da129": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["AWS refused to search ", ["count"], " pool"],
+        "other": ["AWS refused to search ", ["count"], " pools"]
+      }
+    ]
+  ],
+  "625cd46aadb442ea": "Cognito users",
+  "ced81e8a3a16329f": [
+    "AWS profile",
+    " ",
+    { "t": "code", "i": 1, "c": { "i": 2, "v": "v" } },
+    ", read-only"
+  ],
+  "387ca8bddfaa71ac": "Search every pool",
+  "49670b650a519cd3": "Finds the person in every user pool of this AWS account at once: which pools have them, their status and groups. Signing in on the wrong pool is the usual cause of \"I can't sign in\". Kov only reads; commands that change a user are for you to copy and run.",
+  "b315e5650b90ad00": "Nobody matched. Cognito compares emails exactly as stored: try the start of the email.",
+  "c53db0fb6555d33b": "email not verified",
+  "761ce3984dc06f37": [
+    "username",
+    " ",
+    { "t": "code", "i": 1, "c": { "i": 2, "v": "v" } },
+    " ",
+    "· created ",
+    { "i": 3, "v": "v" },
+    " · changed",
+    " ",
+    { "i": 4, "v": "v" }
+  ],
+  "8e0db2e2a7176c7d": "Cognito users",
+  "23cc5ccd182c8fd4": "every pool",
   "4cc9ed2c772e9989": "The model could not write the SQL.",
   "01b1753ba06262d3": "Fix with AI",
   "b08f640963a8538a": "Uses the text-generation model from Settings, with only the tables that matter",

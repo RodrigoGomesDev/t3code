@@ -458,6 +458,8 @@ import {
   WorkspaceLogGroupsInput,
   WorkspaceLogGroupsResult,
   WorkspaceLogsInput,
+  WorkspaceCognitoUsersInput,
+  WorkspaceCognitoUsersResult,
   WorkspaceLogsResult,
   WorkspaceQueryInput,
   WorkspaceSavedQueryList,
@@ -728,6 +730,7 @@ export const WS_METHODS = {
   workspaceToolsSaveSavedQueries: "workspaceTools.saveSavedQueries",
   workspaceToolsLogGroups: "workspaceTools.logGroups",
   workspaceToolsLogs: "workspaceTools.logs",
+  workspaceToolsCognitoUsers: "workspaceTools.cognitoUsers",
   serverListTextGeneratorModels: "server.listTextGeneratorModels",
   serverPrepareTriage: "server.prepareTriage",
   serverSignalProcess: "server.signalProcess",
@@ -1447,6 +1450,12 @@ const WsWorkspaceToolsLogGroupsRpc = Rpc.make(WS_METHODS.workspaceToolsLogGroups
 const WsWorkspaceToolsLogsRpc = Rpc.make(WS_METHODS.workspaceToolsLogs, {
   payload: WorkspaceLogsInput,
   success: WorkspaceLogsResult,
+  error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
+});
+
+const WsWorkspaceToolsCognitoUsersRpc = Rpc.make(WS_METHODS.workspaceToolsCognitoUsers, {
+  payload: WorkspaceCognitoUsersInput,
+  success: WorkspaceCognitoUsersResult,
   error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
 });
 
@@ -2953,6 +2962,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkspaceToolsSaveSavedQueriesRpc,
   WsWorkspaceToolsLogGroupsRpc,
   WsWorkspaceToolsLogsRpc,
+  WsWorkspaceToolsCognitoUsersRpc,
   WsServerListTextGeneratorModelsRpc,
   WsServerPrepareTriageRpc,
   WsServerGetUsageSummaryRpc,

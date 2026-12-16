@@ -1,4 +1,82 @@
 {
+  "38bc88e5f7a23e21": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Consultou um usuário de login",
+        "other": ["Consultou usuários de login ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "5ea46aa21d3e3cce": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tentou consultar um usuário de login",
+        "other": ["Tentou consultar usuários de login ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "602d5e300c0f998d": "Ver tudo do usuário",
+  "2acc7aa4e90d927d": "Reenviar o e-mail de convite",
+  "b050a7b137b90b0b": "Enviar redefinição de senha",
+  "1081e6ba139d395a": "Ativar o usuário",
+  "0efca4f3a7124ee2": "Desativado: não consegue entrar até ser ativado.",
+  "d701b0bc051d3a26": "Nunca definiu a própria senha: precisa entrar com a senha temporária ou receber um novo convite.",
+  "0af43fed411b18c3": "Precisa redefinir a senha antes de entrar.",
+  "7eae4d5e2aa2a4b4": "Cadastrou-se mas nunca confirmou o código enviado por e-mail.",
+  "e9a143779fc00307": ["O status ", ["_gt_1"], " pode bloquear o login."],
+  "44127804a1002bd6": "E-mail, o começo dele ou o sub do usuário",
+  "e1c4989602c0b593": "Quem buscar",
+  "5eebe49aa508f508": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["total"], " encontrado(s) em ", ["count"], " pool buscado"],
+        "other": [["total"], " encontrado(s) em ", ["count"], " pools buscados"]
+      }
+    ]
+  ],
+  "9d3f20424c531fb5": "DESATIVADO",
+  "f9f052c4cfd4e58e": "Copia o comando. Ele altera o usuário na AWS quando você rodar.",
+  "7f6a28ef0d0dcae6": "Copia o comando. Ele só lê.",
+  "3d2362342f1da129": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A AWS recusou a busca em ", ["count"], " pool"],
+        "other": ["A AWS recusou a busca em ", ["count"], " pools"]
+      }
+    ]
+  ],
+  "625cd46aadb442ea": "Usuários do Cognito",
+  "ced81e8a3a16329f": [
+    "Perfil AWS",
+    " ",
+    { "t": "code", "i": 1, "c": { "i": 2, "v": "v" } },
+    ", só leitura"
+  ],
+  "387ca8bddfaa71ac": "Buscar em todos os pools",
+  "49670b650a519cd3": "Procura a pessoa em todos os pools de usuários desta conta AWS de uma vez: em quais ela está, o status e os grupos. Entrar no pool errado é a causa mais comum de \"não consigo entrar\". O Kov só lê; os comandos que alteram um usuário são para você copiar e rodar.",
+  "b315e5650b90ad00": "Ninguém encontrado. O Cognito compara o e-mail exatamente como foi gravado: tente só o começo do e-mail.",
+  "c53db0fb6555d33b": "e-mail não verificado",
+  "761ce3984dc06f37": [
+    "usuário",
+    " ",
+    { "t": "code", "i": 1, "c": { "i": 2, "v": "v" } },
+    " ",
+    "· criado em ",
+    { "i": 3, "v": "v" },
+    " · alterado em",
+    " ",
+    { "i": 4, "v": "v" }
+  ],
+  "8e0db2e2a7176c7d": "Usuários do Cognito",
+  "23cc5ccd182c8fd4": "todos os pools",
   "4cc9ed2c772e9989": "O modelo não conseguiu escrever o SQL.",
   "01b1753ba06262d3": "Corrigir com IA",
   "b08f640963a8538a": "Usa o modelo de geração de texto das Configurações, só com as tabelas que importam",

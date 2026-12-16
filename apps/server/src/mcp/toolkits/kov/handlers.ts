@@ -238,4 +238,31 @@ export const layer = McpToolAccess.toLayer(KovToolkit, {
       };
     }),
   ),
+  kov_cognito_users: McpToolAccess.readsAsCaller((input) =>
+    Effect.gen(function* () {
+      const projectId = yield* callerProject({ fullAccess: true });
+      const aws = yield* CloudWatchLogsService.CloudWatchLogsService;
+      const result = yield* aws
+        .cognitoUsers({ projectId, environment: input.environment, query: input.query })
+        .pipe(workspaceFailure);
+      if (result._tag === "Failed") return yield* failed(result.message);
+      return {
+        matches: result.matches.map((match) => ({
+          poolId: match.poolId,
+          poolName: match.poolName,
+          users: match.users.map((user) => ({
+            username: user.username,
+            email: user.email,
+            status: user.status,
+            enabled: user.enabled,
+            emailVerified: user.emailVerified,
+            groups: user.groups,
+            created: user.created,
+          })),
+        })),
+        searchedPools: result.searchedPools,
+        failedPools: result.failures.map((failure) => `${failure.poolName}: ${failure.message}`),
+      };
+    }),
+  ),
 });

@@ -2725,6 +2725,14 @@ export function createServerEnvironmentAtoms<R, E>(
         key: ({ environmentId, input }) => `${environmentId}:${input.projectId}`,
       },
     }),
+    workspaceToolsCognitoUsers: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:workspace-tools:cognito-users",
+      tag: WS_METHODS.workspaceToolsCognitoUsers,
+      concurrency: {
+        mode: "latest",
+        key: ({ environmentId, input }) => `${environmentId}:${input.projectId}`,
+      },
+    }),
     databaseQuery: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:database:query",
       tag: WS_METHODS.databaseQuery,

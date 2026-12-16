@@ -30,7 +30,7 @@ const DatabaseRef = {
 const WorkspaceDiscoverTool = Tool.make("kov_workspace_discover", {
   ...shared,
   description:
-    "List this thread's project repos (kind, local dev URL, OpenAPI path) and environments with their database ids. Credentials stay on the server. An environment with `awsProfile` has CloudWatch logs (kov_log_groups, kov_logs). Call before kov_db_schema, kov_db_query, kov_http_request, or the log tools.",
+    "List this thread's project repos (kind, local dev URL, OpenAPI path) and environments with their database ids. Credentials stay on the server. An environment with `awsProfile` has CloudWatch logs (kov_log_groups, kov_logs) and Cognito users (kov_cognito_users). Call before kov_db_schema, kov_db_query, kov_http_request, the log tools, or kov_cognito_users.",
   success: WorkspaceDiscovery,
 })
   .annotate(Tool.Readonly, true)
@@ -144,6 +144,43 @@ const LogsTool = Tool.make("kov_logs", {
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
+const CognitoUsersTool = Tool.make("kov_cognito_users", {
+  ...shared,
+  description:
+    "Find a person in every Cognito user pool of a project environment's AWS account: which pools have them, their status (CONFIRMED, FORCE_CHANGE_PASSWORD, RESET_REQUIRED...), whether they are enabled, and their groups. Read-only; to change a user, propose the `aws cognito-idp` command and wait for the user's OK. Full-access threads only.",
+  parameters: Schema.Struct({
+    ...LogEnvironment,
+    query: Schema.String.annotate({
+      description: "A full email (exact match), the start of an email, or a user's sub.",
+    }),
+  }),
+  success: Schema.Struct({
+    matches: Schema.Array(
+      Schema.Struct({
+        poolId: Schema.String,
+        poolName: Schema.String,
+        users: Schema.Array(
+          Schema.Struct({
+            username: Schema.String,
+            email: Schema.NullOr(Schema.String),
+            status: Schema.String,
+            enabled: Schema.Boolean,
+            emailVerified: Schema.Boolean,
+            groups: Schema.Array(Schema.String),
+            created: Schema.NullOr(Schema.String),
+          }),
+        ),
+      }),
+    ),
+    searchedPools: Schema.Number,
+    failedPools: Schema.Array(Schema.String),
+  }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
 export const KovToolkit = Toolkit.make(
   WorkspaceDiscoverTool,
   DatabaseSchemaTool,
@@ -151,4 +188,5 @@ export const KovToolkit = Toolkit.make(
   HttpRequestTool,
   LogGroupsTool,
   LogsTool,
+  CognitoUsersTool,
 );

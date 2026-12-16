@@ -15,6 +15,7 @@ import {
   ArrowLeftIcon,
   BotIcon,
   BuildingIcon,
+  ContactIcon,
   DatabaseIcon,
   FileTextIcon,
   InfoIcon,
@@ -77,6 +78,7 @@ import {
 import { AccessView } from "./AccessView";
 import { httpResponsePrompt } from "./askAi.logic";
 import { AskAiButton } from "./AskAiButton";
+import { CognitoView } from "./CognitoView";
 import { DatabaseView } from "./DatabaseView";
 import { LogsView } from "./LogsView";
 import { useOpenAgentThread } from "./useOpenAgentThread";
@@ -89,7 +91,8 @@ type Selection =
   | { readonly kind: "api"; readonly repo: string }
   | { readonly kind: "database"; readonly id: string; readonly sql?: string }
   | { readonly kind: "access" }
-  | { readonly kind: "logs" };
+  | { readonly kind: "logs" }
+  | { readonly kind: "cognito" };
 
 export function CompanyToolsPage() {
   const gt = useGT();
@@ -375,6 +378,15 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
               onClick={() => setSelection({ kind: "access" })}
             />
             {environment?.awsProfile ? (
+              <NavRow
+                icon={<ContactIcon />}
+                title={gt`Cognito users`}
+                detail={gt`every pool`}
+                active={selection?.kind === "cognito"}
+                onClick={() => setSelection({ kind: "cognito" })}
+              />
+            ) : null}
+            {environment?.awsProfile ? (
               <>
                 <span className="px-2 pt-3 font-medium text-muted-foreground text-xs uppercase tracking-wide">
                   <T>Logs</T>
@@ -448,6 +460,14 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
                 ...(sql === undefined ? {} : { sql }),
               })
             }
+          />
+        ) : selection?.kind === "cognito" && environment?.awsProfile ? (
+          <CognitoView
+            key={environment.name}
+            environmentId={environmentId}
+            projectId={projectId}
+            envName={environment.name}
+            awsProfile={environment.awsProfile}
           />
         ) : selection?.kind === "logs" && environment?.awsProfile ? (
           <LogsView

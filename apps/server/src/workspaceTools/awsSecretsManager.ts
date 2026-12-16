@@ -10,9 +10,7 @@ export class AwsSecretError extends Schema.TaggedError<AwsSecretError>()("AwsSec
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
-const encodeBody = Schema.encodeEffect(
-  Schema.fromJsonString(Schema.Struct({ SecretId: Schema.String })),
-);
+const encodeBody = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 export interface AwsCredentials {
   readonly region: string;
@@ -24,13 +22,21 @@ export interface AwsCredentials {
 const encoder = new TextEncoder();
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 
+const errorMessage = (payload: unknown, status: number) =>
+  typeof payload === "object" && payload !== null && "message" in payload
+    ? String(payload.message)
+    : typeof payload === "object" && payload !== null && "Message" in payload
+      ? String(payload.Message)
+      : `AWS answered ${status}`;
+
 /**
- * Reads one secret's string through the Secrets Manager JSON API, signed with SigV4, so the
- * server needs neither the AWS SDK nor the AWS CLI.
+ * Calls an AWS JSON 1.1 API (Secrets Manager, Cognito...) signed with SigV4, so the server needs
+ * neither the AWS SDK nor the AWS CLI. `target` is the `X-Amz-Target` value, like
+ * `secretsmanager.GetSecretValue`. Fails with AWS's own message on any non-200 answer.
  */
-export const getSecretString = Effect.fn("AwsSecretsManager.getSecretString")(function* (
+export const callAwsJson = Effect.fn("AwsJson.call")(function* (
   credentials: AwsCredentials,
-  secretId: string,
+  request: { readonly service: string; readonly target: string; readonly body: unknown },
 ) {
   const digest = yield* Digest.Digest;
   const mac = yield* Mac.Mac;
@@ -41,10 +47,10 @@ export const getSecretString = Effect.fn("AwsSecretsManager.getSecretString")(fu
       Effect.flatMap((key) => mac.sign(key, encoder.encode(data))),
     );
 
-  const service = "secretsmanager";
+  const { service } = request;
   const host = `${service}.${credentials.region}.amazonaws.com`;
-  const body = yield* encodeBody({ SecretId: secretId }).pipe(
-    Effect.mapError((cause) => new AwsSecretError({ message: "Invalid secret name.", cause })),
+  const body = yield* encodeBody(request.body).pipe(
+    Effect.mapError((cause) => new AwsSecretError({ message: "Invalid AWS request.", cause })),
   );
   const iso = DateTime.formatIso(yield* DateTime.now);
   const amzDate = `${iso.slice(0, 19).replaceAll("-", "").replaceAll(":", "")}Z`;
@@ -53,7 +59,7 @@ export const getSecretString = Effect.fn("AwsSecretsManager.getSecretString")(fu
     "content-type": "application/x-amz-json-1.1",
     host,
     "x-amz-date": amzDate,
-    "x-amz-target": "secretsmanager.GetSecretValue",
+    "x-amz-target": request.target,
     ...(credentials.sessionToken ? { "x-amz-security-token": credentials.sessionToken } : {}),
   };
   const signedHeaders = Object.keys(headers).toSorted().join(";");
@@ -86,14 +92,23 @@ export const getSecretString = Effect.fn("AwsSecretsManager.getSecretString")(fu
       }),
     ),
   );
-  const payload = yield* response.json;
+  const payload: unknown = yield* response.json;
   if (response.status !== 200) {
-    const message =
-      typeof payload === "object" && payload !== null && "message" in payload
-        ? String(payload.message)
-        : `AWS answered ${response.status}`;
-    return yield* new AwsSecretError({ message });
+    return yield* new AwsSecretError({ message: errorMessage(payload, response.status) });
   }
+  return payload;
+}, Effect.withTracerEnabled(false));
+
+/** Reads one secret's string through the Secrets Manager JSON API. */
+export const getSecretString = Effect.fn("AwsSecretsManager.getSecretString")(function* (
+  credentials: AwsCredentials,
+  secretId: string,
+) {
+  const payload = yield* callAwsJson(credentials, {
+    service: "secretsmanager",
+    target: "secretsmanager.GetSecretValue",
+    body: { SecretId: secretId },
+  });
   const secret =
     typeof payload === "object" && payload !== null && "SecretString" in payload
       ? payload.SecretString

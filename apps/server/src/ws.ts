@@ -4351,6 +4351,7 @@ const layerWsRpc = (
           [WS_METHODS.workspaceToolsSaveSavedQueries]: (input) => database.saveSavedQueries(input),
           [WS_METHODS.workspaceToolsLogGroups]: (input) => cloudWatchLogs.logGroups(input),
           [WS_METHODS.workspaceToolsLogs]: (input) => cloudWatchLogs.logs(input),
+          [WS_METHODS.workspaceToolsCognitoUsers]: (input) => cloudWatchLogs.cognitoUsers(input),
           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
           [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),

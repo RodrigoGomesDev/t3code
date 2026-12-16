@@ -102,6 +102,34 @@ const layerServices = Layer.mergeAll(
             ? { _tag: "Groups", groups: ["/ecs/api-prod"] }
             : { _tag: "Failed", message: "No AWS_PROFILE in .kov/env/local.env." },
         ),
+      cognitoUsers: ({ query }) =>
+        Effect.succeed({
+          _tag: "Users",
+          matches: [
+            {
+              poolId: "us-east-1_abc",
+              poolName: "Students - Production",
+              users: [
+                {
+                  username: "u-1",
+                  status: "FORCE_CHANGE_PASSWORD",
+                  enabled: true,
+                  email: query,
+                  emailVerified: false,
+                  name: "Ana",
+                  sub: "u-1",
+                  created: "2026-01-02T10:00:00Z",
+                  modified: null,
+                  groups: ["students"],
+                },
+              ],
+            },
+          ],
+          searchedPools: 3,
+          failures: [{ poolName: "Old pool", message: "AccessDenied" }],
+          profile: "acme",
+          region: "us-east-1",
+        }),
       logs: (input) => {
         state.logs.push(input);
         return Effect.succeed({
@@ -302,6 +330,41 @@ it.layer(layerTest)("Kov MCP tools", (it) => {
       });
       const body = (result as { readonly body: string }).body;
       expect(body).toBe("é".repeat(KovHandlers.MAX_HTTP_BODY_BYTES / 2));
+    }),
+  );
+
+  it.effect("Cognito lookup returns matches and failed pools, full access only", () =>
+    Effect.gen(function* () {
+      expect(
+        yield* call(
+          "kov_cognito_users",
+          { environment: "production", query: "ana@example.com" },
+          { runtimeMode: "approval-required" },
+        ),
+      ).toMatchObject({ _tag: "OrchestratorMcpFailure", code: "capability_denied" });
+      expect(
+        yield* call("kov_cognito_users", { environment: "production", query: "ana@example.com" }),
+      ).toEqual({
+        matches: [
+          {
+            poolId: "us-east-1_abc",
+            poolName: "Students - Production",
+            users: [
+              {
+                username: "u-1",
+                email: "ana@example.com",
+                status: "FORCE_CHANGE_PASSWORD",
+                enabled: true,
+                emailVerified: false,
+                groups: ["students"],
+                created: "2026-01-02T10:00:00Z",
+              },
+            ],
+          },
+        ],
+        searchedPools: 3,
+        failedPools: ["Old pool: AccessDenied"],
+      });
     }),
   );
 
