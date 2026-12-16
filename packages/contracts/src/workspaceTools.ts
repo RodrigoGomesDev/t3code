@@ -81,8 +81,17 @@ export type WorkspaceDiscovery = typeof WorkspaceDiscovery.Type;
  * Friendly names for the project's folders, from its `.kov/labels.json`, keyed by path relative
  * to the project root (`backend-api` -> `Backend · Store`).
  */
+export const WorkspaceFolderGroup = Schema.Struct({
+  name: Schema.String,
+  /** Top-level folders, by name, in the order they were listed. */
+  folders: Schema.Array(Schema.String),
+});
+export type WorkspaceFolderGroup = typeof WorkspaceFolderGroup.Type;
+
 export const WorkspaceLabels = Schema.Struct({
   labels: Schema.Record(Schema.String, Schema.String),
+  /** Sections the file tree puts top-level folders under. Missing from older servers. */
+  groups: Schema.optional(Schema.Array(WorkspaceFolderGroup)),
 });
 export type WorkspaceLabels = typeof WorkspaceLabels.Type;
 

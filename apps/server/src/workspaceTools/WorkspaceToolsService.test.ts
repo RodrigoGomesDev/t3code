@@ -229,6 +229,19 @@ describe("WorkspaceToolsService", () => {
       ),
       { "backend-api": "Backend · Store", "apps/web": "Frontend" },
     );
+    assert.deepStrictEqual(
+      WorkspaceToolsService.parseLabelsFile(
+        JSON.stringify({
+          groups: [
+            { name: " STORE ", folders: ["api", "web/", "a/b", "../x", 3] },
+            { name: "", folders: ["x"] },
+            { name: "BAD" },
+          ],
+          labels: { api: "Backend" },
+        }),
+      ),
+      { labels: { api: "Backend" }, groups: [{ name: "STORE", folders: ["api", "web"] }] },
+    );
     assert.deepStrictEqual(WorkspaceToolsService.parseLabels("not json"), {});
     assert.deepStrictEqual(WorkspaceToolsService.parseLabels("[1]"), {});
   });

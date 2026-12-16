@@ -6,7 +6,13 @@ import type {
   ContextMenuItem as TreeContextMenuItem,
   ContextMenuOpenContext as TreeContextMenuOpenContext,
 } from "@pierre/trees";
-import type { ContextMenuSource, EnvironmentId, ProjectEntry, ProjectId } from "@t3tools/contracts";
+import type {
+  ContextMenuSource,
+  EnvironmentId,
+  ProjectEntry,
+  ProjectId,
+  WorkspaceLabels,
+} from "@t3tools/contracts";
 import { FileTree, useFileTree, useFileTreeSearch, useFileTreeSelector } from "@pierre/trees/react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
@@ -34,6 +40,14 @@ import {
 } from "~/pierre-tree-theme";
 
 import { joinHostPath } from "./filePath";
+import {
+  type FileTreeGroups,
+  fileTreeGroups,
+  fromTreePath,
+  isGroupTreePath,
+  NO_FILE_TREE_GROUPS,
+  toTreePath,
+} from "./fileTreeGroups";
 import { isMarkdownPreviewFile } from "./filePreviewMode";
 import { createFileTreeDragMentionController } from "./fileTreeDragMention";
 import {
@@ -148,6 +162,7 @@ function buildTreeEntries(
   searchEntries: readonly ProjectEntry[],
   searchPending: boolean,
   query: string,
+  groups: FileTreeGroups,
 ) {
   const result = new Map(directoryEntries.map((entry) => [entry.path, entry]));
   if (query.trim() && !searchPending) {
@@ -164,12 +179,16 @@ function buildTreeEntries(
   const entryKinds: ReadonlyMap<string, ProjectEntry["kind"]> = new Map(
     entries.map((entry) => [entry.path, entry.kind] as const),
   );
-  const treePaths = entries.map(treePath);
+  const inTree = (entry: ProjectEntry) => toTreePath(groups, treePath(entry));
+  const treePaths = [...groups.groupPaths, ...entries.map(inTree)];
   const directories = entries.filter((entry) => entry.kind === "directory");
-  const directoryPaths = directories.map(treePath);
+  const directoryPaths = [...groups.groupPaths, ...directories.map(inTree)];
   // Expanding a folder lists it, and an ignored one such as `node_modules` can hold tens of
   // thousands, so expand all skips ignored folders. They still open by hand.
-  const expandableDirectoryPaths = directories.filter((entry) => !entry.ignored).map(treePath);
+  const expandableDirectoryPaths = [
+    ...groups.groupPaths,
+    ...directories.filter((entry) => !entry.ignored).map(inTree),
+  ];
   return { entries, entryKinds, treePaths, directoryPaths, expandableDirectoryPaths };
 }
 
@@ -217,8 +236,18 @@ export default function FileBrowserPanel({
     undefined,
     messages,
   );
+  const readLabels = useAtomCommand(serverEnvironment.workspaceToolsLabels);
+  const [labelsFile, setLabelsFile] = useState<WorkspaceLabels>({ labels: {} });
+  const topLevelNames = new Set(
+    directoryEntries.filter((entry) => !entry.path.includes("/")).map((entry) => entry.path),
+  );
+  const groups = hostFolder
+    ? NO_FILE_TREE_GROUPS
+    : fileTreeGroups(labelsFile.groups ?? [], topLevelNames);
+  // The groups the tree was last built with; the tree's callbacks read it.
+  const groupsRef = useRef(groups);
   const { entries, entryKinds, treePaths, directoryPaths, expandableDirectoryPaths } =
-    buildTreeEntries(directoryEntries, pathSearch.entries, pathSearch.isPending, query);
+    buildTreeEntries(directoryEntries, pathSearch.entries, pathSearch.isPending, query, groups);
   const entryKindsRef = useRef(entryKinds);
   const previousTreePathsRef = useRef<readonly string[] | null>(null);
   const syncingSelectionRef = useRef(false);
@@ -243,7 +272,12 @@ export default function FileBrowserPanel({
         context.close();
         return;
       }
-      const relativePath = item.path.replace(/\/$/, "");
+      const rowPath = item.path.replace(/\/$/, "");
+      if (isGroupTreePath(groupsRef.current, rowPath)) {
+        context.close();
+        return;
+      }
+      const relativePath = fromTreePath(groupsRef.current, rowPath);
       const mention = serializeComposerFileLink(panelPath(relativePath));
       const pointer = contextMenuPointerRef.current;
       const pointerIsFresh = pointer !== null && performance.now() - pointer.at < 1000;
@@ -334,13 +368,13 @@ export default function FileBrowserPanel({
   );
 
   const loadingDirectoriesRef = useRef(loadingDirectories);
-  const readLabels = useAtomCommand(serverEnvironment.workspaceToolsLabels);
-  const [folderLabels, setFolderLabels] = useState<Readonly<Record<string, string>>>({});
+  const folderLabels = labelsFile.labels;
   const folderLabelsRef = useRef(folderLabels);
   const revalidateDirectory = useStableCallback(revalidate);
-  const dragMention = createFileTreeDragMentionController(
-    hostFolder ? { mentionPath: (path: string) => joinHostPath(cwd, path) } : {},
+  const mentionPath = useStableCallback((path: string) =>
+    hostFolder ? joinHostPath(cwd, path) : fromTreePath(groupsRef.current, path),
   );
+  const dragMention = createFileTreeDragMentionController({ mentionPath });
   const { model } = useFileTree({
     composition: {
       contextMenu: {
@@ -363,7 +397,11 @@ export default function FileBrowserPanel({
       if (dragMention.isDragInProgress()) {
         return;
       }
-      const selectedPath = selectedPaths.at(-1)?.replace(/\/$/, "");
+      const selectedTreePath = selectedPaths.at(-1)?.replace(/\/$/, "");
+      const selectedPath =
+        selectedTreePath === undefined
+          ? undefined
+          : fromTreePath(groupsRef.current, selectedTreePath);
       if (selectedPath && entryKindsRef.current.get(selectedPath) === "file") {
         treeSelectionPathRef.current = selectedPath;
         onOpenFile(panelPath(selectedPath), "preview");
@@ -371,7 +409,10 @@ export default function FileBrowserPanel({
     },
     paths: [],
     renderRowDecoration: ({ item, row }) => {
-      const path = item.path.replace(/\/$/, "");
+      const rowPath = item.path.replace(/\/$/, "");
+      // A section node is not a folder on disk.
+      if (isGroupTreePath(groupsRef.current, rowPath)) return null;
+      const path = fromTreePath(groupsRef.current, rowPath);
       const open = row.kind === "directory" && row.isExpanded;
       // Pierre calls this for the rows it renders, which is the only sign of what is on screen.
       revalidateDirectory(open ? path : path.slice(0, Math.max(0, path.lastIndexOf("/"))));
@@ -399,7 +440,7 @@ export default function FileBrowserPanel({
     if (projectId === undefined || hostFolder) return;
     let cancelled = false;
     void readLabels({ environmentId, input: { projectId } }).then((response) => {
-      if (!cancelled && response._tag === "Success") setFolderLabels(response.value.labels);
+      if (!cancelled && response._tag === "Success") setLabelsFile(response.value);
     });
     return () => {
       cancelled = true;
@@ -467,23 +508,26 @@ export default function FileBrowserPanel({
       const remaining = openingPathsRef.current.get(path);
       if (remaining === undefined) return;
       if (childrenByParent === null) childrenByParent = onlyChildren(directoryEntries);
-      const child = childrenByParent.get(path.replace(/\/$/, ""));
+      const child = childrenByParent.get(fromTreePath(groups, path.replace(/\/$/, "")));
       if (child === undefined) return;
       // Like expand all, leave an ignored folder such as `node_modules` to open by hand.
       const opensChild =
         child?.kind === "directory" &&
         (!child.ignored ||
-          directoryEntries.some((entry) => entry.ignored && treePath(entry) === path));
+          directoryEntries.some(
+            (entry) => entry.ignored && toTreePath(groups, treePath(entry)) === path,
+          ));
       if (!opensChild || remaining === 0) {
         openingPathsRef.current.delete(path);
         return;
       }
-      const childItem = model.getItem(treePath(child));
+      const childTreePath = toTreePath(groups, treePath(child));
+      const childItem = model.getItem(childTreePath);
       // The listing reaches the tree after this effect, which notifies again.
       if (!childItem || !("expand" in childItem)) return;
       openingPathsRef.current.delete(path);
       if (childItem.isExpanded()) return;
-      openingPathsRef.current.set(treePath(child), remaining - 1);
+      openingPathsRef.current.set(childTreePath, remaining - 1);
       childItem.expand();
     };
     // Restoring calls item.expand(), which notifies subscribers synchronously.
@@ -501,7 +545,10 @@ export default function FileBrowserPanel({
             if (!restored && !openingPathsRef.current.has(path)) {
               openingPathsRef.current.set(path, MAX_FOLDERS_OPENED_WITH_PARENT);
             }
-            void load(path.replace(/\/$/, ""));
+            // A section node has nothing to list; its folders are already there.
+            if (!isGroupTreePath(groups, path)) {
+              void load(fromTreePath(groups, path.replace(/\/$/, "")));
+            }
           }
           openOnlyChild(path);
         } else {
@@ -519,18 +566,18 @@ export default function FileBrowserPanel({
     });
     loadExpanded();
     return model.subscribe(loadExpanded);
-  }, [directoryEntries, directoryPaths, expansionRoot, load, model, pendingExpandedPaths]);
+  }, [directoryEntries, directoryPaths, expansionRoot, groups, load, model, pendingExpandedPaths]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes ignored-file status into the imperative Pierre tree model
   useEffect(() => {
     model.setGitStatus(
       entries
         .filter((entry) => entry.ignored)
         .map((entry) => ({
-          path: treePath(entry),
+          path: toTreePath(groups, treePath(entry)),
           status: "ignored",
         })),
     );
-  }, [entries, model]);
+  }, [entries, groups, model]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads the selected file's ancestor directories and aborts on cleanup
   useEffect(() => {
     if (!selectedPath) return;
@@ -572,6 +619,7 @@ export default function FileBrowserPanel({
     if (!ready) return;
     if (previousTreePathsRef.current === treePaths) return;
     entryKindsRef.current = entryKinds;
+    groupsRef.current = groups;
     const previousTreePaths = previousTreePathsRef.current;
     previousTreePathsRef.current = treePaths;
     if (previousTreePaths === null) {
@@ -595,7 +643,7 @@ export default function FileBrowserPanel({
     if (followedRevealRef.current !== null) {
       model.scrollToPath(followedRevealRef.current, { focus: false, offset: "center" });
     }
-  }, [ready, entryKinds, model, treePaths]);
+  }, [ready, entryKinds, groups, groupsRef, model, treePaths]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- expands every directory in the Pierre tree model while expand-all is on and no search is active
   useEffect(() => {
@@ -624,14 +672,15 @@ export default function FileBrowserPanel({
     ) {
       return;
     }
-    const selectedTreePath = selectedKind === "directory" ? `${selectedPath}/` : selectedPath;
+    const groupedPath = toTreePath(groups, selectedPath);
+    const selectedTreePath = selectedKind === "directory" ? `${groupedPath}/` : groupedPath;
     const selectedItem = model.getItem(selectedTreePath);
     if (!selectedItem) return;
 
     // Reveal only external selections; tree selections are visible and re-revealing would close search.
     const selectedInTree = model
       .getSelectedPaths()
-      .some((path) => path.replace(/\/$/, "") === selectedPath);
+      .some((path) => fromTreePath(groups, path.replace(/\/$/, "")) === selectedPath);
     if (selectedInTree && treeSelectionPathRef.current === selectedPath) {
       treeSelectionPathRef.current = null;
       handledRevealRef.current = revealRequest;
@@ -649,7 +698,7 @@ export default function FileBrowserPanel({
     }
 
     // Directory paths include trailing slashes; ancestor lookups must match.
-    const segments = selectedPath.split("/");
+    const segments = groupedPath.split("/");
     let ancestorPath = "";
     for (const segment of segments.slice(0, -1)) {
       ancestorPath = ancestorPath ? `${ancestorPath}/${segment}` : segment;
@@ -667,7 +716,7 @@ export default function FileBrowserPanel({
     queueMicrotask(() => {
       syncingSelectionRef.current = false;
     });
-  }, [entryKinds, model, selectedPath, selectedPathRevealId]);
+  }, [entryKinds, groups, model, selectedPath, selectedPathRevealId]);
 
   return (
     <div
@@ -784,7 +833,8 @@ export default function FileBrowserPanel({
             // Pierre emits no change for its sole selected row; read before the click to avoid double opens.
             const selected = model.getSelectedPaths();
             const path = selected.length === 1 ? selected[0] : undefined;
-            if (!path || entryKindsRef.current.get(path) !== "file") return;
+            const realPath = path === undefined ? undefined : fromTreePath(groupsRef.current, path);
+            if (!path || !realPath || entryKindsRef.current.get(realPath) !== "file") return;
             const clickedSelectedRow = event.nativeEvent
               .composedPath()
               .some(
@@ -792,8 +842,8 @@ export default function FileBrowserPanel({
                   node instanceof HTMLElement && node.getAttribute("data-item-path") === path,
               );
             if (!clickedSelectedRow) return;
-            treeSelectionPathRef.current = path;
-            onOpenFile(panelPath(path), event.detail >= 2 ? "kept" : "preview");
+            treeSelectionPathRef.current = realPath;
+            onOpenFile(panelPath(realPath), event.detail >= 2 ? "kept" : "preview");
           }}
           style={pierreTreeStyle(resolvedTheme)}
           onPointerOver={titleClippedPierreTreeRow}

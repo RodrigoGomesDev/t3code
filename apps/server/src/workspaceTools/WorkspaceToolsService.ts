@@ -6,6 +6,7 @@ import {
   type WorkspaceDatabase,
   type WorkspaceDiscovery,
   type WorkspaceEnvironment,
+  type WorkspaceFolderGroup,
   type WorkspaceLabels,
   type WorkspaceQueryInput,
   type WorkspaceRepo,
@@ -119,29 +120,65 @@ export const KOV_FOLDER = ".kov";
 const MAX_LABELS = 200;
 const MAX_LABEL_LENGTH = 80;
 
+const MAX_GROUPS = 30;
+
+const labelPath = (key: string) => {
+  const path = key.trim().replace(/^\.\//, "").replace(/\/+$/, "");
+  return path === "" || path.startsWith("/") || path.includes("..") ? null : path;
+};
+
+const labelMap = (value: unknown): Record<string, string> => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  const labels: Record<string, string> = {};
+  for (const [key, label] of Object.entries(value).slice(0, MAX_LABELS)) {
+    const path = labelPath(key);
+    if (path === null || typeof label !== "string") continue;
+    const text = label.trim().slice(0, MAX_LABEL_LENGTH);
+    if (text !== "") labels[path] = text;
+  }
+  return labels;
+};
+
+const folderGroups = (value: unknown): WorkspaceFolderGroup[] => {
+  if (!Array.isArray(value)) return [];
+  const groups: WorkspaceFolderGroup[] = [];
+  for (const item of value.slice(0, MAX_GROUPS)) {
+    if (typeof item !== "object" || item === null) continue;
+    const { name, folders } = item as { name?: unknown; folders?: unknown };
+    if (typeof name !== "string" || name.trim() === "" || !Array.isArray(folders)) continue;
+    const names = folders
+      .filter((folder): folder is string => typeof folder === "string")
+      .map(labelPath)
+      .filter((folder): folder is string => folder !== null && !folder.includes("/"));
+    groups.push({ name: name.trim().slice(0, MAX_LABEL_LENGTH), folders: names });
+  }
+  return groups;
+};
+
 /**
- * The `.kov/labels.json` map of relative folder paths to friendly names. Anything that is not a
- * short string for a plain relative path is dropped, and a broken file means no labels.
+ * The project's `.kov/labels.json`: either a plain map of relative folder paths to friendly
+ * names, or `{ "labels": {...}, "groups": [{ "name", "folders" }] }` to also put top-level
+ * folders under sections. Anything that is not a short string for a plain relative path is
+ * dropped, and a broken file means no labels.
  */
-export const parseLabels = (text: string): Record<string, string> => {
+export const parseLabelsFile = (text: string): WorkspaceLabels => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return {};
+    return { labels: {}, groups: [] };
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
-  const labels: Record<string, string> = {};
-  for (const [key, value] of Object.entries(parsed).slice(0, MAX_LABELS)) {
-    const path = key.trim().replace(/^\.\//, "").replace(/\/+$/, "");
-    if (typeof value !== "string" || path === "" || path.startsWith("/") || path.includes("..")) {
-      continue;
-    }
-    const label = value.trim().slice(0, MAX_LABEL_LENGTH);
-    if (label !== "") labels[path] = label;
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return { labels: {}, groups: [] };
   }
-  return labels;
+  const record = parsed as Record<string, unknown>;
+  const structured = "labels" in record || "groups" in record;
+  return structured
+    ? { labels: labelMap(record.labels), groups: folderGroups(record.groups) }
+    : { labels: labelMap(record), groups: [] };
 };
+
+export const parseLabels = (text: string): Record<string, string> => parseLabelsFile(text).labels;
 
 /**
  * Name and description of an agent briefing: from `name:`/`description:` front matter, else the
@@ -372,13 +409,16 @@ const make = Effect.gen(function* () {
   });
 
   /** Agent briefings in `.kov/agents/*.md`, sorted by file name. */
-  const labelsOf = (root: string) =>
+  const labelsFileOf = (root: string) =>
     readText(path.join(root, KOV_FOLDER, "labels.json")).pipe(
-      Effect.map((text) => (Option.isSome(text) ? parseLabels(text.value) : {})),
+      Effect.map((text): WorkspaceLabels =>
+        Option.isSome(text) ? parseLabelsFile(text.value) : { labels: {}, groups: [] },
+      ),
     );
+  const labelsOf = (root: string) => labelsFileOf(root).pipe(Effect.map((file) => file.labels));
 
   const labels = Effect.fn("WorkspaceTools.labels")(function* (projectId: ProjectId) {
-    return { labels: yield* labelsOf(yield* projectRoot(projectId)) };
+    return yield* labelsFileOf(yield* projectRoot(projectId));
   });
 
   const agentsOf = Effect.fn("WorkspaceTools.agentsOf")(function* (root: string) {
