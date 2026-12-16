@@ -23795,5 +23795,51 @@
   "89048a0d9278b39c": "No repo found in this project's folder.",
   "50542331f75f950f": "API contract",
   "5082f6858070f104": "Could not create the Excel file",
-  "3fac6c471ff35af3": "Download Excel"
+  "3fac6c471ff35af3": "Download Excel",
+  "b7417e17fe409ac1": "15 min",
+  "9646fc82d7f38596": "1 h",
+  "4b70f40027c70717": "6 h",
+  "dd8e4391541e147a": "24 h",
+  "d6e586e87cf2bd2d": "Log group",
+  "c4f4218a1b6fe5f6": "Filter, e.g. ERROR or \"user 42\"",
+  "4ddace7f5e151e5f": "Filter pattern",
+  "381805cd2c671623": "Period",
+  "bf6693e44294e340": "CloudWatch logs",
+  "d9110b02132318fd": [
+    "AWS profile",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "3f6f71feffd241fe": "Reload groups",
+  "4247ebecaa84363a": "Reading log groups from AWS…",
+  "5034caed0165e821": "No log group found for this AWS profile.",
+  "d05f56d2129e990b": "Search",
+  "613624e13b0cdb15": "Pick a log group and search. A filter pattern narrows the events, like ERROR or a request id; leave it empty to see everything in the period.",
+  "b18c1efec353eaa1": [
+    "Showing the latest ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " events; there are more. Narrow the filter or the period."
+  ],
+  "7f41545dc72a20ff": "Logs",
+  "b512f0f9945ec94a": "CloudWatch logs",
+  "6048a6251ed1536b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " event"],
+        "other": [["count"], " events, newest first"]
+      }
+    ]
+  ]
 }

@@ -190,3 +190,34 @@ export const agentStartPrompt = (agent: { readonly name: string; readonly path: 
     "Follow the project's CLAUDE.md as well.",
     "Then reply with a three-line summary of your role and wait for my request.",
   ].join(" ");
+
+/** How many log lines a draft carries; the agent can read more itself. */
+export const ASK_AI_LOG_EVENTS = 80;
+
+export const logsPrompt = (input: {
+  readonly envName: string;
+  readonly logGroup: string;
+  readonly filterPattern: string;
+  readonly minutes: number;
+  readonly events: ReadonlyArray<{ readonly timestamp: number; readonly message: string }>;
+}) => {
+  const shown = input.events.slice(0, ASK_AI_LOG_EVENTS);
+  const lines = shown
+    .toReversed()
+    .map((event) => `${new Date(event.timestamp).toISOString()} ${event.message}`)
+    .join("\n");
+  const pattern = input.filterPattern.trim();
+  return [
+    `I read CloudWatch logs of \`${input.logGroup}\` in the \`${input.envName}\` environment, from Kov's Tools page (last ${input.minutes} minutes${pattern === "" ? "" : `, filter pattern \`${pattern}\``}).`,
+    "",
+    shown.length < input.events.length
+      ? `The ${shown.length} most recent of ${input.events.length} events, oldest first:`
+      : `${shown.length} events, oldest first:`,
+    "",
+    fence("", lines.slice(-ASK_AI_BODY_CHARS * 2)),
+    "",
+    "Help me find what went wrong. The project's code and databases may help (`kov_workspace_discover`, `kov_db_query`).",
+    "",
+    "",
+  ].join("\n");
+};

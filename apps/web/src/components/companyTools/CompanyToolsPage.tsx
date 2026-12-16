@@ -22,6 +22,7 @@ import {
   LayoutDashboardIcon,
   LockIcon,
   RefreshCwIcon,
+  ScrollTextIcon,
   SendIcon,
   ServerIcon,
   SettingsIcon,
@@ -76,6 +77,7 @@ import { AccessView } from "./AccessView";
 import { httpResponsePrompt } from "./askAi.logic";
 import { AskAiButton } from "./AskAiButton";
 import { DatabaseView } from "./DatabaseView";
+import { LogsView } from "./LogsView";
 import { useOpenAgentThread } from "./useOpenAgentThread";
 
 const AWS_SOURCE_LABEL = "AWS Secrets Manager";
@@ -85,7 +87,8 @@ type Selection =
   | { readonly kind: "overview" }
   | { readonly kind: "api"; readonly repo: string }
   | { readonly kind: "database"; readonly id: string; readonly sql?: string }
-  | { readonly kind: "access" };
+  | { readonly kind: "access" }
+  | { readonly kind: "logs" };
 
 export function CompanyToolsPage() {
   const gt = useGT();
@@ -370,6 +373,20 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
               active={selection?.kind === "access"}
               onClick={() => setSelection({ kind: "access" })}
             />
+            {environment?.awsProfile ? (
+              <>
+                <span className="px-2 pt-3 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+                  <T>Logs</T>
+                </span>
+                <NavRow
+                  icon={<ScrollTextIcon />}
+                  title={gt`CloudWatch logs`}
+                  detail={environment.awsProfile}
+                  active={selection?.kind === "logs"}
+                  onClick={() => setSelection({ kind: "logs" })}
+                />
+              </>
+            ) : null}
           </div>
         </ScrollArea>
         <div className="border-t p-2">
@@ -430,6 +447,14 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
                 ...(sql === undefined ? {} : { sql }),
               })
             }
+          />
+        ) : selection?.kind === "logs" && environment?.awsProfile ? (
+          <LogsView
+            key={environment.name}
+            environmentId={environmentId}
+            projectId={projectId}
+            envName={environment.name}
+            awsProfile={environment.awsProfile}
           />
         ) : apis.length === 0 &&
           discovery.environments.every((item) => item.databases.length === 0) &&

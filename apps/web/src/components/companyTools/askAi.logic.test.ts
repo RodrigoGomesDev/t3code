@@ -7,6 +7,7 @@ import {
   ASK_AI_TABLE_ROWS,
   databaseResultPrompt,
   httpResponsePrompt,
+  logsPrompt,
   markdownTable,
   userAccessPrompt,
 } from "./askAi.logic";
@@ -120,5 +121,26 @@ describe("ask AI drafts", () => {
       typeScript: "x".repeat(ASK_AI_TYPES_CHARS + 10),
     });
     expect(long).toContain("cut off");
+  });
+});
+
+describe("logs draft", () => {
+  it("lists the newest events oldest first and names the filter", () => {
+    const events = Array.from({ length: 100 }, (_, index) => ({
+      timestamp: Date.UTC(2026, 0, 1, 0, 0, 100 - index),
+      message: `line ${100 - index}`,
+    }));
+    const prompt = logsPrompt({
+      envName: "production",
+      logGroup: "/ecs/api",
+      filterPattern: "ERROR",
+      minutes: 60,
+      events,
+    });
+    expect(prompt).toContain("`/ecs/api`");
+    expect(prompt).toContain("filter pattern `ERROR`");
+    expect(prompt).toContain("The 80 most recent of 100 events");
+    expect(prompt.indexOf("line 21")).toBeLessThan(prompt.indexOf("line 100"));
+    expect(prompt).not.toContain("line 20\n");
   });
 });

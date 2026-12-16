@@ -23965,5 +23965,51 @@
   "89048a0d9278b39c": "Nenhum repo encontrado na pasta deste projeto.",
   "50542331f75f950f": "Contrato da API",
   "5082f6858070f104": "Não foi possível criar o arquivo do Excel",
-  "3fac6c471ff35af3": "Baixar Excel"
+  "3fac6c471ff35af3": "Baixar Excel",
+  "b7417e17fe409ac1": "15 min",
+  "9646fc82d7f38596": "1 h",
+  "4b70f40027c70717": "6 h",
+  "dd8e4391541e147a": "24 h",
+  "d6e586e87cf2bd2d": "Grupo de logs",
+  "c4f4218a1b6fe5f6": "Filtro, ex.: ERROR ou \"user 42\"",
+  "4ddace7f5e151e5f": "Padrão de filtro",
+  "381805cd2c671623": "Período",
+  "bf6693e44294e340": "Logs do CloudWatch",
+  "d9110b02132318fd": [
+    "Perfil AWS",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "3f6f71feffd241fe": "Recarregar grupos",
+  "4247ebecaa84363a": "Lendo os grupos de logs da AWS…",
+  "5034caed0165e821": "Nenhum grupo de logs encontrado para este perfil AWS.",
+  "d05f56d2129e990b": "Buscar",
+  "613624e13b0cdb15": "Escolha um grupo de logs e busque. O padrão de filtro restringe os eventos, como ERROR ou o id de uma requisição; deixe vazio para ver tudo no período.",
+  "b18c1efec353eaa1": [
+    "Mostrando os ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " eventos mais recentes; há mais. Restrinja o filtro ou o período."
+  ],
+  "7f41545dc72a20ff": "Logs",
+  "b512f0f9945ec94a": "Logs do CloudWatch",
+  "6048a6251ed1536b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " evento"],
+        "other": [["count"], " eventos, do mais recente ao mais antigo"]
+      }
+    ]
+  ]
 }

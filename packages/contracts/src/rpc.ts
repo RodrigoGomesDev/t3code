@@ -452,6 +452,10 @@ import {
   WorkspaceDiscoverInput,
   WorkspaceDiscovery,
   WorkspaceGetSavedQueriesInput,
+  WorkspaceLogGroupsInput,
+  WorkspaceLogGroupsResult,
+  WorkspaceLogsInput,
+  WorkspaceLogsResult,
   WorkspaceQueryInput,
   WorkspaceSavedQueryList,
   WorkspaceSaveSavedQueriesInput,
@@ -717,6 +721,8 @@ export const WS_METHODS = {
   workspaceToolsSchema: "workspaceTools.schema",
   workspaceToolsGetSavedQueries: "workspaceTools.getSavedQueries",
   workspaceToolsSaveSavedQueries: "workspaceTools.saveSavedQueries",
+  workspaceToolsLogGroups: "workspaceTools.logGroups",
+  workspaceToolsLogs: "workspaceTools.logs",
   serverListTextGeneratorModels: "server.listTextGeneratorModels",
   serverPrepareTriage: "server.prepareTriage",
   serverSignalProcess: "server.signalProcess",
@@ -1412,6 +1418,18 @@ const WsWorkspaceToolsGetSavedQueriesRpc = Rpc.make(WS_METHODS.workspaceToolsGet
 const WsWorkspaceToolsSaveSavedQueriesRpc = Rpc.make(WS_METHODS.workspaceToolsSaveSavedQueries, {
   payload: WorkspaceSaveSavedQueriesInput,
   success: Schema.Void,
+  error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
+});
+
+const WsWorkspaceToolsLogGroupsRpc = Rpc.make(WS_METHODS.workspaceToolsLogGroups, {
+  payload: WorkspaceLogGroupsInput,
+  success: WorkspaceLogGroupsResult,
+  error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
+});
+
+const WsWorkspaceToolsLogsRpc = Rpc.make(WS_METHODS.workspaceToolsLogs, {
+  payload: WorkspaceLogsInput,
+  success: WorkspaceLogsResult,
   error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
 });
 
@@ -2914,6 +2932,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkspaceToolsSchemaRpc,
   WsWorkspaceToolsGetSavedQueriesRpc,
   WsWorkspaceToolsSaveSavedQueriesRpc,
+  WsWorkspaceToolsLogGroupsRpc,
+  WsWorkspaceToolsLogsRpc,
   WsServerListTextGeneratorModelsRpc,
   WsServerPrepareTriageRpc,
   WsServerGetUsageSummaryRpc,

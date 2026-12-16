@@ -25,6 +25,7 @@ import * as Path from "effect/Path";
 import { readDatabaseSchema, runDatabaseQuery } from "../database/DatabaseService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import { getSecretString } from "./awsSecretsManager.ts";
+import { awsLogsSettingsOf } from "./cloudWatchLogs.logic.ts";
 import { parseDotenv } from "./parseDotenv.ts";
 
 export class WorkspaceToolsService extends Context.Service<
@@ -423,6 +424,7 @@ const make = Effect.gen(function* () {
           readOnly: boolean;
           databases: DatabaseSpec[];
           apiUrls: ReturnType<typeof apiUrlsOf>;
+          awsProfile: string | null;
         }
       >();
       for (const [name, entries] of files) {
@@ -430,6 +432,7 @@ const make = Effect.gen(function* () {
           readOnly: isReadOnlyEnvironment(name),
           databases: entries.flatMap(({ repo, env }) => databasesOf(repo, env)),
           apiUrls: entries.flatMap(({ repo, env }) => apiUrlsOf(repo, env)),
+          awsProfile: null,
         });
       }
       // The project's own env files come first: they name databases across repos.
@@ -439,6 +442,7 @@ const make = Effect.gen(function* () {
           readOnly: isReadOnlyEnvironment(name),
           databases: [...projectDatabasesOf(env), ...(current?.databases ?? [])],
           apiUrls: [...apiUrlsOf(KOV_FOLDER, env), ...(current?.apiUrls ?? [])],
+          awsProfile: awsLogsSettingsOf(env)?.profile ?? null,
         });
       }
       const agents = yield* agentsOf(root);
@@ -469,11 +473,12 @@ const make = Effect.gen(function* () {
     const { repos, environments, agents } = yield* scan(projectId);
     const list: WorkspaceEnvironment[] = [...environments.entries()]
       .toSorted(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-      .map(([name, { readOnly, databases, apiUrls }]) => ({
+      .map(([name, { readOnly, databases, apiUrls, awsProfile }]) => ({
         name,
         readOnly,
         databases: databases.map(({ resolve: _resolve, ...database }) => database),
         apiUrls,
+        awsProfile,
       }));
     return { repos, environments: list, agents };
   });

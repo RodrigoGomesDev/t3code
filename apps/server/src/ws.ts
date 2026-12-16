@@ -323,6 +323,7 @@ import * as OtlpEndpointCheck from "./observability/OtlpEndpointCheck.ts";
 import * as HttpClientService from "./httpClient/HttpClientService.ts";
 import * as DatabaseService from "./database/DatabaseService.ts";
 import * as WorkspaceToolsService from "./workspaceTools/WorkspaceToolsService.ts";
+import * as CloudWatchLogsService from "./workspaceTools/CloudWatchLogsService.ts";
 import * as TextGenerators from "./textGeneration/TextGenerators.ts";
 import * as SourceControlRepositoryService from "./sourceControl/SourceControlRepositoryService.ts";
 import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
@@ -3434,6 +3435,7 @@ const layerWsRpc = (
         const httpClient = yield* HttpClientService.HttpClientService;
         const database = yield* DatabaseService.DatabaseService;
         const workspaceTools = yield* WorkspaceToolsService.WorkspaceToolsService;
+        const cloudWatchLogs = yield* CloudWatchLogsService.CloudWatchLogsService;
         const textGenerators = yield* TextGenerators.TextGenerators;
         const sourceControlRepositories =
           yield* SourceControlRepositoryService.SourceControlRepositoryService;
@@ -4341,6 +4343,8 @@ const layerWsRpc = (
           [WS_METHODS.workspaceToolsGetSavedQueries]: (input) =>
             database.getSavedQueries(input.projectId),
           [WS_METHODS.workspaceToolsSaveSavedQueries]: (input) => database.saveSavedQueries(input),
+          [WS_METHODS.workspaceToolsLogGroups]: (input) => cloudWatchLogs.logGroups(input),
+          [WS_METHODS.workspaceToolsLogs]: (input) => cloudWatchLogs.logs(input),
           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
           [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
@@ -5177,6 +5181,7 @@ export const layer = Layer.unwrap(
                   HttpClientService.layer,
                   DatabaseService.layer,
                   WorkspaceToolsService.layer,
+                  CloudWatchLogsService.layer,
                 ),
               ),
               Layer.provide(

@@ -2705,6 +2705,18 @@ export function createServerEnvironmentAtoms<R, E>(
         key: ({ environmentId, input }) => `${environmentId}:${input.projectId}`,
       },
     }),
+    workspaceToolsLogGroups: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:workspace-tools:log-groups",
+      tag: WS_METHODS.workspaceToolsLogGroups,
+    }),
+    workspaceToolsLogs: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:workspace-tools:logs",
+      tag: WS_METHODS.workspaceToolsLogs,
+      concurrency: {
+        mode: "latest",
+        key: ({ environmentId, input }) => `${environmentId}:${input.projectId}`,
+      },
+    }),
     databaseQuery: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:database:query",
       tag: WS_METHODS.databaseQuery,

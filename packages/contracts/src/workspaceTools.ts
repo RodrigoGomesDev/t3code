@@ -52,6 +52,8 @@ export const WorkspaceEnvironment = Schema.Struct({
   databases: Schema.Array(WorkspaceDatabase),
   /** Missing from older servers. */
   apiUrls: Schema.optional(Schema.Array(WorkspaceApiUrl)),
+  /** AWS CLI profile the project's `.kov/env/<name>.env` sets, for reading logs. Missing from older servers. */
+  awsProfile: Schema.optional(Schema.NullOr(Schema.String)),
 });
 export type WorkspaceEnvironment = typeof WorkspaceEnvironment.Type;
 
@@ -122,3 +124,46 @@ export const WorkspaceSaveSavedQueriesInput = Schema.Struct({
   list: WorkspaceSavedQueryList,
 });
 export type WorkspaceSaveSavedQueriesInput = typeof WorkspaceSaveSavedQueriesInput.Type;
+
+export const WorkspaceLogGroupsInput = Schema.Struct({
+  projectId: ProjectId,
+  environment: Schema.String,
+});
+export type WorkspaceLogGroupsInput = typeof WorkspaceLogGroupsInput.Type;
+
+export const WorkspaceLogGroupsResult = Schema.Union([
+  Schema.TaggedStruct("Groups", { groups: Schema.Array(Schema.String) }),
+  Schema.TaggedStruct("Failed", { message: Schema.String }),
+]);
+export type WorkspaceLogGroupsResult = typeof WorkspaceLogGroupsResult.Type;
+
+export const WorkspaceLogsInput = Schema.Struct({
+  projectId: ProjectId,
+  environment: Schema.String,
+  logGroup: Schema.String,
+  /** CloudWatch filter pattern; empty matches every event. */
+  filterPattern: Schema.String,
+  /** How far back to look. */
+  minutes: Schema.Number,
+  limit: Schema.Number,
+});
+export type WorkspaceLogsInput = typeof WorkspaceLogsInput.Type;
+
+export const WorkspaceLogEvent = Schema.Struct({
+  id: Schema.String,
+  timestamp: Schema.Number,
+  stream: Schema.String,
+  message: Schema.String,
+});
+export type WorkspaceLogEvent = typeof WorkspaceLogEvent.Type;
+
+export const WorkspaceLogsResult = Schema.Union([
+  Schema.TaggedStruct("Events", {
+    /** Newest first. */
+    events: Schema.Array(WorkspaceLogEvent),
+    /** More events matched than the limit. */
+    truncated: Schema.Boolean,
+  }),
+  Schema.TaggedStruct("Failed", { message: Schema.String }),
+]);
+export type WorkspaceLogsResult = typeof WorkspaceLogsResult.Type;
