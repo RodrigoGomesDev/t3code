@@ -22843,5 +22843,7 @@
   "36e06c0639c33365": "Hide the project's files",
   "2d2cf8c664c5b2e1": "Keep the project's files open beside the chat",
   "aca60142b9b4d47e": "Group chats by project: each project becomes a folder with its recent chats, and projects sit under the folder that holds them.",
-  "8a595b148fe04689": "Group by project"
+  "8a595b148fe04689": "Group by project",
+  "8be2eafdb23ef77c": "Focus sidebar on this company",
+  "78a80ed923efa52a": "Sidebar: Focus Project"
 }

@@ -28,6 +28,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { ProjectFavicon } from "../ProjectFavicon";
+
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
@@ -112,7 +114,8 @@ export function CompanyToolsPage() {
               </button>
             </WorkspaceBreadcrumbItem>
             {project !== null ? (
-              <WorkspaceBreadcrumbItem current>
+              <WorkspaceBreadcrumbItem current className="gap-1.5">
+                <ProjectFavicon project={project} className="size-4.5" />
                 <WorkspaceBreadcrumbText>{project.title}</WorkspaceBreadcrumbText>
               </WorkspaceBreadcrumbItem>
             ) : null}
@@ -168,7 +171,7 @@ function ProjectPicker(props: {
             onClick={() => props.onPick(project)}
             className="flex items-center gap-3 rounded-lg border px-4 py-3 text-left hover:bg-accent"
           >
-            <BuildingIcon className="size-4 shrink-0 text-muted-foreground" />
+            <ProjectFavicon project={project} className="size-6" />
             <span className="flex min-w-0 flex-col">
               <span className="font-medium text-sm">{project.title}</span>
               <span className="truncate text-muted-foreground text-xs">

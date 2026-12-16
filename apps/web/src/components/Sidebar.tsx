@@ -281,6 +281,7 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+import { onSidebarFocusRequest, resolveSidebarFocusScope } from "./sidebar/sidebarFocus.logic";
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -1327,6 +1328,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : [...projectScopeKeys, key],
     ),
   );
+  // Focus mode narrows the list to the open thread's company; the shortcut and the
+  // palette reach the sidebar through one window event.
+  const focusOpenCompany = useStableCallback(() => {
+    const openThread =
+      routeRowThreadKey === null
+        ? undefined
+        : threads.find((candidate) => threadShellKey(candidate) === routeRowThreadKey);
+    const project = routeDraftThread
+      ? { environmentId: routeDraftThread.environmentId, projectId: routeDraftThread.projectId }
+      : openThread
+        ? { environmentId: openThread.environmentId, projectId: openThread.projectId }
+        : null;
+    setProjectScopeKeys(
+      resolveSidebarFocusScope({ groups: scopeGroups, currentKeys: projectScopeKeys, project }),
+    );
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to focus requests from the keyboard shortcut and the command palette
+  useEffect(() => onSidebarFocusRequest(focusOpenCompany), [focusOpenCompany]);
   // The widened scope outlives the reveal, so it is written back to the persisted
   // scope. Route changes arrive from history, links and the palette, and only this
   // component holds the project groups that decide a widening, so no single

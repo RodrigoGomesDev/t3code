@@ -7,6 +7,7 @@ import {
   useCommandPaletteStore,
 } from "../commandPaletteStore";
 import { overlayModeForCommand } from "../components/CommandPalette.logic";
+import { requestSidebarFocus } from "../components/sidebar/sidebarFocus.logic";
 import { APPEARANCE_OPTIONS, notifyThemeSaveFailure } from "../components/CommandPaletteThemeItems";
 import { toggleThemeEditorForTheme } from "../components/settings/themeEditorStore";
 import {
@@ -125,6 +126,11 @@ export function installCommandPaletteCommands(
           to: "/tools",
           search: lastToolsSearch(readLastToolsProject(), readProjects()),
         });
+      },
+      "sidebar.focusProject": (event) => {
+        consume(event);
+        if (event.repeat) return;
+        requestSidebarFocus();
       },
       "commandPalette.toggle": toggleOverlay("commandPalette.toggle"),
       "filePicker.toggle": toggleOverlay("filePicker.toggle"),

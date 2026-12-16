@@ -69,6 +69,7 @@ import {
   DatabaseIcon,
   FileCodeIcon,
   WrenchIcon,
+  FocusIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
@@ -317,6 +318,7 @@ import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { requestSidebarFocus } from "./sidebar/sidebarFocus.logic";
 
 const EMPTY_BROWSE_ENTRIES: FilesystemBrowseResult["entries"] = [];
 const ADD_PROJECT_ENTRY_GROUP = "add-project";
@@ -2135,6 +2137,20 @@ function OpenCommandPaletteDialog(props: {
       icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/workflows" });
+      },
+    });
+  }
+
+  if (activeThread != null) {
+    actionItems.push({
+      kind: "action",
+      value: "action:sidebar-focus-project",
+      searchTerms: ["focus", "company", "project", "foco", "empresa", "projeto", "sidebar"],
+      title: gt`Focus sidebar on this company`,
+      icon: <FocusIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "sidebar.focusProject",
+      run: async () => {
+        requestSidebarFocus();
       },
     });
   }
