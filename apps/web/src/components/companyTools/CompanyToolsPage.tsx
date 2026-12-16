@@ -3,15 +3,18 @@ import type {
   HttpClientMethod,
   HttpClientSendResult,
   ProjectId,
+  WorkspaceAgent,
   WorkspaceDiscovery,
   WorkspaceApiUrl,
   WorkspaceRepo,
 } from "@t3tools/contracts";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import {
   ArrowLeftIcon,
+  BotIcon,
   BuildingIcon,
   DatabaseIcon,
   FileTextIcon,
@@ -27,6 +30,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { isElectron } from "~/env";
+import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
 import { serverEnvironment } from "~/state/server";
@@ -40,6 +44,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import { SidebarInset } from "../ui/sidebar";
 import { Spinner } from "../ui/spinner";
 import { Textarea } from "../ui/textarea";
+import { toastManager } from "../ui/toast";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import {
   WorkspaceBreadcrumb,
@@ -66,7 +71,7 @@ import {
   writeStoredToken,
 } from "./companyTools.logic";
 import { AccessView } from "./AccessView";
-import { httpResponsePrompt } from "./askAi.logic";
+import { agentStartPrompt, httpResponsePrompt } from "./askAi.logic";
 import { AskAiButton } from "./AskAiButton";
 import { DatabaseView } from "./DatabaseView";
 
@@ -293,6 +298,21 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
         </div>
         <ScrollArea className="min-h-0 flex-1">
           <div className="flex flex-col gap-1 p-2">
+            {(discovery.agents ?? []).length > 0 ? (
+              <>
+                <span className="px-2 pt-1 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+                  <T>Agents</T>
+                </span>
+                {(discovery.agents ?? []).map((agent) => (
+                  <AgentRow
+                    key={agent.id}
+                    environmentId={environmentId}
+                    projectId={projectId}
+                    agent={agent}
+                  />
+                ))}
+              </>
+            ) : null}
             <span className="px-2 pt-1 font-medium text-muted-foreground text-xs uppercase tracking-wide">
               <T>APIs</T>
             </span>
@@ -462,6 +482,38 @@ const methodTone = (method: HttpClientMethod) =>
         : method === "DELETE"
           ? "text-destructive-foreground"
           : "text-muted-foreground";
+
+/** Starts a new thread with the agent's briefing; the draft is not sent until the user sends it. */
+function AgentRow(props: {
+  environmentId: EnvironmentId;
+  projectId: ProjectId;
+  agent: WorkspaceAgent;
+}) {
+  const gt = useGT();
+  const handleNewThread = useNewThreadHandler();
+  const failedMessage = gt`Kov could not open a new thread.`;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void handleNewThread(scopeProjectRef(props.environmentId, props.projectId), {
+          prompt: agentStartPrompt(props.agent),
+        }).catch(() => toastManager.add({ type: "error", title: failedMessage }));
+      }}
+      className="flex items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent [&_svg]:mt-0.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
+    >
+      <BotIcon />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate">{props.agent.name}</span>
+        {props.agent.description !== "" ? (
+          <span className="line-clamp-2 text-muted-foreground text-xs">
+            {props.agent.description}
+          </span>
+        ) : null}
+      </span>
+    </button>
+  );
+}
 
 function NavRow(props: {
   icon: React.ReactNode;

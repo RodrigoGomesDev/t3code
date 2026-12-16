@@ -2,6 +2,7 @@ import {
   type DatabaseQueryResult,
   type DatabaseSchemaResult,
   type ProjectId,
+  type WorkspaceAgent,
   type WorkspaceDatabase,
   type WorkspaceDiscovery,
   type WorkspaceEnvironment,
@@ -108,6 +109,54 @@ export const apiUrlsOf = (repo: string, env: Readonly<Record<string, string>>) =
   Object.entries(env)
     .filter(([name, value]) => API_URL_NAME.test(name) && /^https?:\/\/[^\s@]+$/.test(value))
     .map(([name, url]) => ({ repo, name, url: url.replace(/\/+$/, "") }));
+
+/** Folder at a project's root with Kov's own files: `agents/*.md` and `env/<environment>.env`. */
+export const KOV_FOLDER = ".kov";
+
+/**
+ * Name and description of an agent briefing: from `name:`/`description:` front matter, else the
+ * first heading and the first paragraph line after it.
+ */
+export const parseAgentBriefing = (id: string, text: string) => {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const meta = new Map<string, string>();
+  let body = lines;
+  if (lines[0]?.trim() === "---") {
+    const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---");
+    if (end > 0) {
+      for (const line of lines.slice(1, end)) {
+        const match = /^([A-Za-z_]+):\s*(.*)$/.exec(line);
+        if (match?.[1] && match[2] !== undefined) {
+          meta.set(match[1].toLowerCase(), match[2].trim().replace(/^["']|["']$/g, ""));
+        }
+      }
+      body = lines.slice(end + 1);
+    }
+  }
+  const headingIndex = body.findIndex((line) => /^#\s+\S/.test(line));
+  const heading = headingIndex === -1 ? undefined : body[headingIndex]?.replace(/^#\s+/, "").trim();
+  const paragraph = body
+    .slice(headingIndex + 1)
+    .map((line) => line.trim())
+    .find((line) => line !== "" && !line.startsWith("#") && !line.startsWith("---"));
+  const description = meta.get("description") ?? paragraph ?? "";
+  return {
+    name: meta.get("name") || heading || id,
+    description: description.length > 200 ? `${description.slice(0, 199)}…` : description,
+  };
+};
+
+/**
+ * Databases a project-level env file lists, one per Postgres URL variable whose name mentions
+ * `DATABASE_URL`: `PORTAL_DATABASE_URL` and `DATABASE_URL_PORTAL` are both labeled `portal`.
+ */
+export const projectDatabaseLabel = (variable: string) =>
+  variable
+    .replace(/DATABASE_URL/i, "")
+    .split(/_+/)
+    .filter((part) => part !== "")
+    .join("-")
+    .toLowerCase() || "database";
 
 const make = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -237,6 +286,54 @@ const make = Effect.gen(function* () {
     return byEnv;
   });
 
+  const projectDatabasesOf = (env: Readonly<Record<string, string>>): DatabaseSpec[] =>
+    Object.entries(env)
+      .filter(([name, value]) => /DATABASE_URL/i.test(name) && /^postgres(ql)?:\/\//.test(value))
+      .map(([name, url]) => {
+        const label = projectDatabaseLabel(name);
+        return {
+          id: `${KOV_FOLDER}:${name}`,
+          repo: label,
+          label,
+          source: "env-url" as const,
+          resolve: () => Effect.succeed(url),
+        };
+      });
+
+  /** `.kov/env/<environment>.env` files at the project root, parsed, by environment name. */
+  const projectEnvironmentFiles = Effect.fn("WorkspaceTools.projectEnvironmentFiles")(function* (
+    root: string,
+  ) {
+    const dir = path.join(root, KOV_FOLDER, "env");
+    const files = yield* fs.readDirectory(dir).pipe(Effect.orElseSucceed(() => []));
+    const byEnv = new Map<string, Record<string, string>>();
+    for (const file of files.toSorted()) {
+      if (!file.endsWith(".env") || file.startsWith(".")) continue;
+      const text = yield* readText(path.join(dir, file));
+      if (Option.isSome(text)) byEnv.set(file.slice(0, -".env".length), parseDotenv(text.value));
+    }
+    return byEnv;
+  });
+
+  /** Agent briefings in `.kov/agents/*.md`, sorted by file name. */
+  const agentsOf = Effect.fn("WorkspaceTools.agentsOf")(function* (root: string) {
+    const dir = path.join(root, KOV_FOLDER, "agents");
+    const files = yield* fs.readDirectory(dir).pipe(Effect.orElseSucceed(() => []));
+    const agents: WorkspaceAgent[] = [];
+    for (const file of files.toSorted()) {
+      if (!file.endsWith(".md") || file.startsWith(".")) continue;
+      const text = yield* readText(path.join(dir, file));
+      if (Option.isNone(text)) continue;
+      const id = file.slice(0, -".md".length);
+      agents.push({
+        id,
+        ...parseAgentBriefing(id, text.value),
+        path: `${KOV_FOLDER}/agents/${file}`,
+      });
+    }
+    return agents;
+  });
+
   const databasesOf = (repo: string, env: Readonly<Record<string, string>>): DatabaseSpec[] => {
     const specs: DatabaseSpec[] = [];
     const url = pick(env, "DATABASE_URL", "POSTGRES_URL", "DB_URL");
@@ -313,7 +410,17 @@ const make = Effect.gen(function* () {
           apiUrls: entries.flatMap(({ repo, env }) => apiUrlsOf(repo, env)),
         });
       }
-      return { repos, environments };
+      // The project's own env files come first: they name databases across repos.
+      for (const [name, env] of yield* projectEnvironmentFiles(root)) {
+        const current = environments.get(name);
+        environments.set(name, {
+          readOnly: isReadOnlyEnvironment(name),
+          databases: [...projectDatabasesOf(env), ...(current?.databases ?? [])],
+          apiUrls: [...apiUrlsOf(KOV_FOLDER, env), ...(current?.apiUrls ?? [])],
+        });
+      }
+      const agents = yield* agentsOf(root);
+      return { repos, environments, agents };
     },
     Effect.mapError((error) =>
       error._tag === "WorkspaceToolsError" ? error : fail("Could not read the project's files."),
@@ -337,7 +444,7 @@ const make = Effect.gen(function* () {
   };
 
   const discover = Effect.fn("WorkspaceTools.discover")(function* (projectId: ProjectId) {
-    const { repos, environments } = yield* scan(projectId);
+    const { repos, environments, agents } = yield* scan(projectId);
     const list: WorkspaceEnvironment[] = [...environments.entries()]
       .toSorted(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
       .map(([name, { readOnly, databases, apiUrls }]) => ({
@@ -346,7 +453,7 @@ const make = Effect.gen(function* () {
         databases: databases.map(({ resolve: _resolve, ...database }) => database),
         apiUrls,
       }));
-    return { repos, environments: list };
+    return { repos, environments: list, agents };
   });
 
   const resolveDatabase = Effect.fn("WorkspaceTools.resolveDatabase")(function* (

@@ -77,6 +77,20 @@ const fixture = Effect.gen(function* () {
     "NEXT_PUBLIC_API_URL=https://api.example.test/\nNEXT_PUBLIC_SENTRY_URL=https://sentry.example.test\nBACKEND_URL=https://me:pw@internal.test\n",
   );
   yield* write("notes/readme.md", "not a repo");
+  yield* write(
+    ".kov/env/production.env",
+    "PORTAL_DATABASE_URL=postgres://ro:hidden@portal.test:5432/portal\nDATABASE_URL_LIGA=postgresql://ro:hidden@liga.test/liga\nOTHER=1\n",
+  );
+  yield* write(".kov/env/homolog.env", "DATABASE_URL=postgres://ro:hidden@hml.test/app\n");
+  yield* write(
+    ".kov/agents/plantao.md",
+    "---\nname: Plantão\ndescription: Cuida do fechamento\n---\n# Ignored heading\n",
+  );
+  yield* write(
+    ".kov/agents/acesso.md",
+    "# Suporte de acesso\n\nReset de senha e troca de e-mail.\n",
+  );
+  yield* write(".kov/agents/notes.txt", "not a briefing");
   return root;
 });
 
@@ -126,13 +140,33 @@ describe("WorkspaceToolsService", () => {
         })),
         [
           { name: "local", readOnly: false, databases: ["api:env-url", "reports:env-fields"] },
-          { name: "production", readOnly: true, databases: ["api:aws-secret"] },
+          { name: "homolog", readOnly: false, databases: [".kov:DATABASE_URL"] },
+          {
+            name: "production",
+            readOnly: true,
+            databases: [".kov:PORTAL_DATABASE_URL", ".kov:DATABASE_URL_LIGA", "api:aws-secret"],
+          },
         ],
       );
       assert.deepStrictEqual(
         discovery.environments.map((environment) => environment.apiUrls),
-        [[], [{ repo: "web", name: "NEXT_PUBLIC_API_URL", url: "https://api.example.test" }]],
+        [[], [], [{ repo: "web", name: "NEXT_PUBLIC_API_URL", url: "https://api.example.test" }]],
       );
+      assert.deepStrictEqual(discovery.agents, [
+        {
+          id: "acesso",
+          name: "Suporte de acesso",
+          description: "Reset de senha e troca de e-mail.",
+          path: ".kov/agents/acesso.md",
+        },
+        {
+          id: "plantao",
+          name: "Plantão",
+          description: "Cuida do fechamento",
+          path: ".kov/agents/plantao.md",
+        },
+      ]);
+      assert.notInclude(JSON.stringify(discovery), "hidden");
       assert.notInclude(JSON.stringify(discovery), "p@ss");
       assert.notInclude(JSON.stringify(discovery), "me:pw");
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
@@ -150,6 +184,19 @@ describe("WorkspaceToolsService", () => {
     );
     assert.isTrue(WorkspaceToolsService.isReadOnlyEnvironment("pre-prod"));
     assert.isFalse(WorkspaceToolsService.isReadOnlyEnvironment("homolog"));
+  });
+
+  it("labels project databases and reads agent briefings", () => {
+    assert.strictEqual(
+      WorkspaceToolsService.projectDatabaseLabel("PORTAL_PRO_DATABASE_URL"),
+      "portal-pro",
+    );
+    assert.strictEqual(WorkspaceToolsService.projectDatabaseLabel("DATABASE_URL_LIGA"), "liga");
+    assert.strictEqual(WorkspaceToolsService.projectDatabaseLabel("DATABASE_URL"), "database");
+    assert.deepStrictEqual(WorkspaceToolsService.parseAgentBriefing("x", "just text"), {
+      name: "x",
+      description: "just text",
+    });
   });
 
   it("parses dotenv files", () => {

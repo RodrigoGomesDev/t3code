@@ -55,9 +55,21 @@ export const WorkspaceEnvironment = Schema.Struct({
 });
 export type WorkspaceEnvironment = typeof WorkspaceEnvironment.Type;
 
+/** A specialist agent briefing kept in the project's `.kov/agents/<id>.md`. */
+export const WorkspaceAgent = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  description: Schema.String,
+  /** Path of the briefing, relative to the project root. */
+  path: Schema.String,
+});
+export type WorkspaceAgent = typeof WorkspaceAgent.Type;
+
 export const WorkspaceDiscovery = Schema.Struct({
   repos: Schema.Array(WorkspaceRepo),
   environments: Schema.Array(WorkspaceEnvironment),
+  /** Missing from older servers. */
+  agents: Schema.optional(Schema.Array(WorkspaceAgent)),
 });
 export type WorkspaceDiscovery = typeof WorkspaceDiscovery.Type;
 

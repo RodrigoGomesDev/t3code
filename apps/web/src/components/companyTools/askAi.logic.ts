@@ -182,3 +182,11 @@ export const apiClientPrompt = (input: {
     "",
   ].join("\n");
 };
+
+/** Draft that starts a specialist agent from its briefing file in the project. */
+export const agentStartPrompt = (agent: { readonly name: string; readonly path: string }) =>
+  [
+    `Read \`${agent.path}\` in full and act as the "${agent.name}" agent it describes from now on.`,
+    "Follow the project's CLAUDE.md as well.",
+    "Then reply with a three-line summary of your role and wait for my request.",
+  ].join(" ");
