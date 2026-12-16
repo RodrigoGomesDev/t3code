@@ -1889,6 +1889,7 @@ function OpenCommandPaletteDialog(props: {
       searchTerms: ["files", "explorer", "tree", "code", "source", "arquivos", "código", "pastas"],
       title: gt`Open project files`,
       icon: <FileCodeIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "files.toggle",
       run: async () => {
         useRightPanelStore.getState().open(threadRef, "files");
       },

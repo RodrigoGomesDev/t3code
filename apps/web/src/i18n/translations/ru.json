@@ -25426,7 +25426,6 @@
   "42850311a5c8f082": "Kov could not open this agent's chat.",
   "20414ef8a6f9f0dc": "Quick panels",
   "9ab9fe4f77d52ea4": "Files",
-  "b98f4cb358bc04f5": "Browse the project's files beside the chat",
   "0cec170759c63f7f": "Diff",
   "c107e5c7c26725bb": "See what changed",
   "18f086aecc3c2425": "HTTP",
@@ -25435,5 +25434,8 @@
   "b0881b7b46e225eb": "Tools",
   "c76256d61ea70192": "Tools for this project: APIs, databases, access and contracts",
   "822c4f6b62aa54e1": "Open project files",
-  "0d0fd1b0216810be": "Tools: APIs, databases and access"
+  "0d0fd1b0216810be": "Tools: APIs, databases and access",
+  "19360a9a71d5e36c": "Files: Toggle",
+  "36e06c0639c33365": "Hide the project's files",
+  "2d2cf8c664c5b2e1": "Keep the project's files open beside the chat"
 }

@@ -18,7 +18,7 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { readThreadShell } from "../../state/entities";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -55,6 +55,7 @@ import { openDeviceSetupDialog } from "./ChatOverlayHosts";
 import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
+import { filesPinnedKey, readFilesPinned, writeFilesPinned } from "./filesPinned.logic";
 interface RightPanelActionsInput {
   readonly activeThreadRef: ScopedThreadRef | null;
   readonly activeProject: EnvironmentProject | null;
@@ -186,6 +187,36 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().open(activeThreadRef, "files");
   };
   const addFilesSurfaceStable = useStableCallback(addFilesSurface);
+  // The explorer and the files it opened count as "files shown beside the chat".
+  const filesOpen =
+    rightPanelOpen &&
+    (activeRightPanelSurface?.kind === "files" || activeRightPanelSurface?.kind === "file");
+  const pinnedKey = activeProject
+    ? filesPinnedKey(activeProject.environmentId, activeProject.id)
+    : null;
+  /** The header's Files button: shows or hides the explorer, and the project remembers it. */
+  const toggleFiles = () => {
+    if (!activeThreadRef || !activeProject || pinnedKey === null) return;
+    if (filesOpen) {
+      writeFilesPinned(pinnedKey, false);
+      useRightPanelStore.getState().close(activeThreadRef);
+      return;
+    }
+    writeFilesPinned(pinnedKey, true);
+    useRightPanelStore.getState().open(activeThreadRef, "files");
+  };
+  const toggleFilesStable = useStableCallback(toggleFiles);
+  const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
+  const reopenPinnedFiles = useEffectEvent(() => {
+    if (embedded || !activeThreadRef || pinnedKey === null || !readFilesPinned(pinnedKey)) return;
+    const { byThreadKey, open } = useRightPanelStore.getState();
+    if (selectThreadRightPanelState(byThreadKey, activeThreadRef).isOpen) return;
+    open(activeThreadRef, "files");
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a project with pinned files reopens its explorer when one of its threads comes into view; closing it inside a thread lasts until the next visit
+  useEffect(() => {
+    if (activeThreadKey !== null) reopenPinnedFiles();
+  }, [activeThreadKey]);
   const addPullRequestsSurface = () => {
     if (!activeThreadRef || !pullRequestsSurfaceAvailable) return;
     useRightPanelStore.getState().open(activeThreadRef, "pull-requests");
@@ -387,6 +418,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     },
     "threadPanel.toggle": () => toggleThreadPanel(),
     "diff.toggle": () => onToggleDiff(),
+    "files.toggle": () => toggleFiles(),
   } satisfies ChatShortcutCommands;
 
   return {
@@ -395,6 +427,8 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
+    filesOpen,
+    toggleFilesStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
     addSubagentsSurfaceStable,

@@ -2873,6 +2873,8 @@ export default function ChatView(props: ChatViewProps) {
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
     onToggleDiffStable,
+    filesOpen,
+    toggleFilesStable,
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,
     toggleRightPanelMaximizedStable,
@@ -4090,7 +4092,9 @@ export default function ChatView(props: ChatViewProps) {
             />
             {activeProject && !poppedOut ? (
               <ThreadQuickActions
-                onOpenFiles={addFilesSurfaceStable}
+                onToggleFiles={toggleFilesStable}
+                filesOpen={filesOpen}
+                filesShortcutLabel={shortcutLabelForCommand(keybindings, "files.toggle")}
                 onOpenDiff={diffAvailable ? onToggleDiffStable : null}
                 onOpenHttp={addHttpClientSurfaceStable}
                 onOpenDatabase={addDatabaseSurfaceStable}

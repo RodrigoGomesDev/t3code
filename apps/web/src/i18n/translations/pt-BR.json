@@ -23904,7 +23904,6 @@
   "42850311a5c8f082": "O Kov não conseguiu abrir a conversa deste agente.",
   "20414ef8a6f9f0dc": "Painéis rápidos",
   "9ab9fe4f77d52ea4": "Arquivos",
-  "b98f4cb358bc04f5": "Ver os arquivos do projeto ao lado do chat",
   "0cec170759c63f7f": "Diff",
   "c107e5c7c26725bb": "Ver o que mudou",
   "18f086aecc3c2425": "HTTP",
@@ -23913,5 +23912,8 @@
   "b0881b7b46e225eb": "Ferramentas",
   "c76256d61ea70192": "Ferramentas deste projeto: APIs, bancos, acesso e contratos",
   "822c4f6b62aa54e1": "Abrir arquivos do projeto",
-  "0d0fd1b0216810be": "Ferramentas: APIs, bancos e acesso"
+  "0d0fd1b0216810be": "Ferramentas: APIs, bancos e acesso",
+  "19360a9a71d5e36c": "Arquivos: Alternar",
+  "36e06c0639c33365": "Ocultar os arquivos do projeto",
+  "2d2cf8c664c5b2e1": "Manter os arquivos do projeto abertos ao lado do chat"
 }

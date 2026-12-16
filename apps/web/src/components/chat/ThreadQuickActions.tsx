@@ -8,7 +8,10 @@ import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export interface ThreadQuickActionsProps {
-  readonly onOpenFiles: () => void;
+  /** Shows or hides the file explorer beside the chat; the project remembers the choice. */
+  readonly onToggleFiles: () => void;
+  readonly filesOpen: boolean;
+  readonly filesShortcutLabel: string | null;
   readonly onOpenDiff: (() => void) | null;
   readonly onOpenHttp: () => void;
   readonly onOpenDatabase: () => void;
@@ -29,6 +32,8 @@ function QuickAction(props: {
   shortcut: string | null;
   compact: boolean;
   onClick: () => void;
+  /** A toggle's state; plain actions leave it out. */
+  pressed?: boolean;
 }) {
   return (
     <SharedTooltipTrigger
@@ -40,6 +45,12 @@ function QuickAction(props: {
           size="compact"
           variant="ghost-muted"
           onClick={props.onClick}
+          {...(props.pressed === undefined
+            ? {}
+            : {
+                "aria-pressed": props.pressed,
+                ...(props.pressed ? { "data-pressed": "" } : {}),
+              })}
         />
       }
       label={props.shortcut ? `${props.hint} (${props.shortcut})` : props.hint}
@@ -69,10 +80,15 @@ export function ThreadQuickActions(props: ThreadQuickActionsProps) {
       <QuickAction
         icon={<FileCodeIcon />}
         label={gt({ context: "thread header button" })`Files`}
-        hint={gt`Browse the project's files beside the chat`}
-        shortcut={null}
+        hint={
+          props.filesOpen
+            ? gt`Hide the project's files`
+            : gt`Keep the project's files open beside the chat`
+        }
+        shortcut={props.filesShortcutLabel}
         compact={props.rightPanelOpen}
-        onClick={props.onOpenFiles}
+        onClick={props.onToggleFiles}
+        pressed={props.filesOpen}
       />
       {props.onOpenDiff ? (
         <QuickAction
