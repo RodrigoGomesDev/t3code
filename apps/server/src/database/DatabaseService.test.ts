@@ -15,6 +15,46 @@ const TestLayer = DatabaseService.layer.pipe(
 const pgUrl = process.env.T3_FORK_TEST_PG_URL;
 
 describe("DatabaseService", () => {
+  it("encrypts remote connections the way psql does", () => {
+    const tls = { rejectUnauthorized: false } as const;
+    assert.deepStrictEqual(
+      DatabaseService.connectionTls("postgres://u:p@db.example.rds.amazonaws.com:5432/app"),
+      {
+        ssl: tls,
+        fallback: true,
+      },
+    );
+    assert.deepStrictEqual(
+      DatabaseService.connectionTls("postgres://u:p@db.example.test/app?sslmode=require"),
+      {
+        ssl: tls,
+        fallback: false,
+      },
+    );
+    assert.deepStrictEqual(
+      DatabaseService.connectionTls("postgres://u:p@db.example.test/app?sslmode=prefer"),
+      {
+        ssl: tls,
+        fallback: true,
+      },
+    );
+    for (const url of [
+      "postgres://u:p@localhost:5432/app",
+      "postgres://u:p@127.0.0.1/app",
+      "postgres://u:p@[::1]/app",
+      "postgres://u:p@db.example.test/app?sslmode=disable",
+      "postgres://u:p@db.example.test/app?sslmode=verify-full",
+      "postgres://u:p@/app?host=/tmp/pg",
+      "not a url",
+    ]) {
+      assert.deepStrictEqual(
+        DatabaseService.connectionTls(url),
+        { ssl: undefined, fallback: false },
+        url,
+      );
+    }
+  });
+
   it("renders cells as text", () => {
     assert.strictEqual(DatabaseService.cellText(null), null);
     assert.strictEqual(DatabaseService.cellText(42), "42");

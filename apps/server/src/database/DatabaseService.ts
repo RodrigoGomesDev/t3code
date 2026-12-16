@@ -163,21 +163,63 @@ export const groupSchemaRows = (
   return [...tables.values()];
 };
 
+/** Encryption without certificate checks, as psql's `sslmode=require` and `prefer` do. */
+const UNVERIFIED_TLS = { rejectUnauthorized: false } as const;
+
+const isLocalHost = (host: string) =>
+  host === "" ||
+  host === "localhost" ||
+  host === "[::1]" ||
+  host.startsWith("127.") ||
+  host.startsWith("/") ||
+  host.startsWith("%2F");
+
+/**
+ * How to encrypt a connection, the way psql and DBeaver do: a URL without `sslmode` tries TLS
+ * on a remote host (managed databases such as RDS refuse plaintext) and falls back to plaintext
+ * when the server has no TLS; `require` encrypts without checking the certificate; `verify-*`,
+ * `disable` and local hosts keep what the URL says.
+ */
+export const connectionTls = (
+  url: string,
+): { readonly ssl: typeof UNVERIFIED_TLS | undefined; readonly fallback: boolean } => {
+  let parsed: URL;
+  try {
+    parsed = new URL(url.trim());
+  } catch {
+    return { ssl: undefined, fallback: false };
+  }
+  const mode = parsed.searchParams.get("sslmode");
+  if (mode === "require") return { ssl: UNVERIFIED_TLS, fallback: false };
+  if (mode === "prefer" || mode === "allow") return { ssl: UNVERIFIED_TLS, fallback: true };
+  if (mode !== null || parsed.searchParams.has("host") || isLocalHost(parsed.hostname)) {
+    return { ssl: undefined, fallback: false };
+  }
+  return { ssl: UNVERIFIED_TLS, fallback: true };
+};
+
+const refusedTls = (cause: unknown) => rootMessage(cause).includes("does not support TLS");
+
 /** Opens a short-lived connection to the user's database for one operation. */
-const withClient = <A, E>(url: string, use: (client: PgClient.PgClient) => Effect.Effect<A, E>) =>
-  PgClient.makeClient({
-    url: Redacted.make(url.trim()),
-    connectTimeout: "10 seconds",
-    applicationName: "t3code-fork",
-  }).pipe(
-    Effect.flatMap(use),
-    Effect.scoped,
-    Effect.provide(Reactivity.layer),
+const withClient = <A, E>(url: string, use: (client: PgClient.PgClient) => Effect.Effect<A, E>) => {
+  const open = (ssl: typeof UNVERIFIED_TLS | false | undefined) =>
+    PgClient.makeClient({
+      url: Redacted.make(url.trim()),
+      connectTimeout: "10 seconds",
+      applicationName: "t3code-fork",
+      ...(ssl === undefined ? {} : { ssl }),
+    }).pipe(Effect.flatMap(use), Effect.scoped, Effect.provide(Reactivity.layer));
+  const tls = connectionTls(url);
+  const attempt = tls.fallback
+    ? open(tls.ssl).pipe(Effect.catchIf(refusedTls, () => open(false)))
+    : open(tls.ssl);
+  return attempt.pipe(
     // Keep connection strings and user SQL out of spans.
     Effect.withTracerEnabled(false),
     Effect.timeoutOption(QUERY_TIMEOUT),
     Effect.result,
   );
+};
 
 const failure = (cause: unknown) => ({ _tag: "Failed", message: rootMessage(cause) }) as const;
 
