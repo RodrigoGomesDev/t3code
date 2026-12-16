@@ -2685,6 +2685,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:workspace-tools:discover",
       tag: WS_METHODS.workspaceToolsDiscover,
     }),
+    workspaceToolsLabels: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:workspace-tools:labels",
+      tag: WS_METHODS.workspaceToolsLabels,
+    }),
     workspaceToolsQuery: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:workspace-tools:query",
       tag: WS_METHODS.workspaceToolsQuery,

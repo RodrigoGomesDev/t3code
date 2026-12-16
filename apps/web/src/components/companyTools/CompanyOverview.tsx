@@ -30,6 +30,7 @@ import {
   sortReposForOverview,
   summarizeEnvironments,
 } from "./companyOverview.logic";
+import { repoLabel } from "./companyTools.logic";
 import { useOpenAgentThread } from "./useOpenAgentThread";
 
 /**
@@ -212,7 +213,14 @@ export function CompanyOverview(props: {
                     ) : (
                       <FileCodeIcon className="size-3.5 shrink-0 text-muted-foreground" />
                     )}
-                    <span className="min-w-0 flex-1 truncate font-medium">{repo.name}</span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-medium">
+                        {repoLabel(discovery.labels, repo.name) ?? repo.name}
+                      </span>
+                      {repoLabel(discovery.labels, repo.name) !== null ? (
+                        <span className="truncate text-muted-foreground text-xs">{repo.name}</span>
+                      ) : null}
+                    </span>
                     <span className="shrink-0 text-muted-foreground text-xs">{repo.kind}</span>
                     {repo.localUrl !== null ? (
                       <span className="shrink-0 truncate font-mono text-muted-foreground text-xs max-sm:hidden">

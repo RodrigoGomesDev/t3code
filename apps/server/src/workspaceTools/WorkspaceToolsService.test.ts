@@ -53,6 +53,7 @@ const fixture = Effect.gen(function* () {
       .makeDirectory(path.dirname(path.join(root, file)), { recursive: true })
       .pipe(Effect.andThen(fs.writeFileString(path.join(root, file), text)));
   yield* write("NOTES.md", "A loose file beside the repos.\n");
+  yield* write(".kov/labels.json", '{"api/": "Backend · Store", "../etc": "no", "web": 3}');
   yield* write("api/.git/HEAD", "ref: refs/heads/main\n");
   yield* write("api/package.json", '{"dependencies":{"@nestjs/core":"10"}}');
   yield* write("api/src/main.ts", "SwaggerModule.setup('/docs/swagger', app, document);\n");
@@ -180,6 +181,7 @@ describe("WorkspaceToolsService", () => {
           path: ".kov/agents/plantao.md",
         },
       ]);
+      assert.deepStrictEqual(discovery.labels, { api: "Backend · Store" });
       assert.notInclude(JSON.stringify(discovery), "hidden");
       assert.notInclude(JSON.stringify(discovery), "p@ss");
       assert.notInclude(JSON.stringify(discovery), "me:pw");
@@ -211,6 +213,24 @@ describe("WorkspaceToolsService", () => {
       name: "x",
       description: "just text",
     });
+  });
+
+  it("reads folder labels and drops anything unsafe or broken", () => {
+    assert.deepStrictEqual(
+      WorkspaceToolsService.parseLabels(
+        JSON.stringify({
+          "./backend-api/": "  Backend · Store  ",
+          "apps/web": "Frontend",
+          "/abs": "no",
+          "a/../b": "no",
+          empty: "  ",
+          number: 1,
+        }),
+      ),
+      { "backend-api": "Backend · Store", "apps/web": "Frontend" },
+    );
+    assert.deepStrictEqual(WorkspaceToolsService.parseLabels("not json"), {});
+    assert.deepStrictEqual(WorkspaceToolsService.parseLabels("[1]"), {});
   });
 
   it("parses dotenv files", () => {

@@ -6,6 +6,7 @@ import {
   type WorkspaceDatabase,
   type WorkspaceDiscovery,
   type WorkspaceEnvironment,
+  type WorkspaceLabels,
   type WorkspaceQueryInput,
   type WorkspaceRepo,
   type WorkspaceRepoKind,
@@ -34,6 +35,7 @@ export class WorkspaceToolsService extends Context.Service<
     readonly discover: (
       projectId: ProjectId,
     ) => Effect.Effect<WorkspaceDiscovery, WorkspaceToolsError>;
+    readonly labels: (projectId: ProjectId) => Effect.Effect<WorkspaceLabels, WorkspaceToolsError>;
     readonly query: (
       input: WorkspaceQueryInput,
     ) => Effect.Effect<DatabaseQueryResult, WorkspaceToolsError>;
@@ -113,6 +115,33 @@ export const apiUrlsOf = (repo: string, env: Readonly<Record<string, string>>) =
 
 /** Folder at a project's root with Kov's own files: `agents/*.md` and `env/<environment>.env`. */
 export const KOV_FOLDER = ".kov";
+
+const MAX_LABELS = 200;
+const MAX_LABEL_LENGTH = 80;
+
+/**
+ * The `.kov/labels.json` map of relative folder paths to friendly names. Anything that is not a
+ * short string for a plain relative path is dropped, and a broken file means no labels.
+ */
+export const parseLabels = (text: string): Record<string, string> => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return {};
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
+  const labels: Record<string, string> = {};
+  for (const [key, value] of Object.entries(parsed).slice(0, MAX_LABELS)) {
+    const path = key.trim().replace(/^\.\//, "").replace(/\/+$/, "");
+    if (typeof value !== "string" || path === "" || path.startsWith("/") || path.includes("..")) {
+      continue;
+    }
+    const label = value.trim().slice(0, MAX_LABEL_LENGTH);
+    if (label !== "") labels[path] = label;
+  }
+  return labels;
+};
 
 /**
  * Name and description of an agent briefing: from `name:`/`description:` front matter, else the
@@ -343,6 +372,15 @@ const make = Effect.gen(function* () {
   });
 
   /** Agent briefings in `.kov/agents/*.md`, sorted by file name. */
+  const labelsOf = (root: string) =>
+    readText(path.join(root, KOV_FOLDER, "labels.json")).pipe(
+      Effect.map((text) => (Option.isSome(text) ? parseLabels(text.value) : {})),
+    );
+
+  const labels = Effect.fn("WorkspaceTools.labels")(function* (projectId: ProjectId) {
+    return { labels: yield* labelsOf(yield* projectRoot(projectId)) };
+  });
+
   const agentsOf = Effect.fn("WorkspaceTools.agentsOf")(function* (root: string) {
     const dir = path.join(root, KOV_FOLDER, "agents");
     const files = yield* fs.readDirectory(dir).pipe(Effect.orElseSucceed(() => []));
@@ -450,7 +488,7 @@ const make = Effect.gen(function* () {
         });
       }
       const agents = yield* agentsOf(root);
-      return { repos, environments, agents };
+      return { repos, environments, agents, labels: yield* labelsOf(root) };
     },
     Effect.mapError((error) =>
       error._tag === "WorkspaceToolsError" ? error : fail("Could not read the project's files."),
@@ -474,7 +512,7 @@ const make = Effect.gen(function* () {
   };
 
   const discover = Effect.fn("WorkspaceTools.discover")(function* (projectId: ProjectId) {
-    const { repos, environments, agents } = yield* scan(projectId);
+    const { repos, environments, agents, labels } = yield* scan(projectId);
     const list: WorkspaceEnvironment[] = [...environments.entries()]
       .toSorted(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
       .map(([name, { readOnly, databases, apiUrls, awsProfile }]) => ({
@@ -484,7 +522,7 @@ const make = Effect.gen(function* () {
         apiUrls,
         awsProfile,
       }));
-    return { repos, environments: list, agents };
+    return { repos, environments: list, agents, labels };
   });
 
   const resolveDatabase = Effect.fn("WorkspaceTools.resolveDatabase")(function* (
@@ -513,7 +551,7 @@ const make = Effect.gen(function* () {
     return yield* readDatabaseSchema(url);
   });
 
-  return WorkspaceToolsService.of({ discover, query, schema });
+  return WorkspaceToolsService.of({ discover, labels, query, schema });
 });
 
 export const layer = Layer.effect(WorkspaceToolsService, make);

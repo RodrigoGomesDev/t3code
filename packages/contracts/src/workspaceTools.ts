@@ -72,8 +72,19 @@ export const WorkspaceDiscovery = Schema.Struct({
   environments: Schema.Array(WorkspaceEnvironment),
   /** Missing from older servers. */
   agents: Schema.optional(Schema.Array(WorkspaceAgent)),
+  /** The project's `.kov/labels.json`, by relative path. Missing from older servers. */
+  labels: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 });
 export type WorkspaceDiscovery = typeof WorkspaceDiscovery.Type;
+
+/**
+ * Friendly names for the project's folders, from its `.kov/labels.json`, keyed by path relative
+ * to the project root (`backend-api` -> `Backend · Store`).
+ */
+export const WorkspaceLabels = Schema.Struct({
+  labels: Schema.Record(Schema.String, Schema.String),
+});
+export type WorkspaceLabels = typeof WorkspaceLabels.Type;
 
 export const WorkspaceDiscoverInput = Schema.Struct({ projectId: ProjectId });
 export type WorkspaceDiscoverInput = typeof WorkspaceDiscoverInput.Type;

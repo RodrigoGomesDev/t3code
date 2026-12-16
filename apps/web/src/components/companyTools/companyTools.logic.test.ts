@@ -8,6 +8,7 @@ import {
   HISTORY_LIMIT,
   initialBaseUrl,
   rankApiUrls,
+  repoLabel,
   lastToolsSearch,
   pickEnvironmentName,
   pushHistory,
@@ -132,5 +133,16 @@ describe("rankApiUrls", () => {
         preferred: "https://b",
       }),
     ).toBe("https://b");
+  });
+});
+
+describe("repoLabel", () => {
+  const labels = { shop: "Store", "shop/apps/admin": "Admin · Store", "api-core": "Backend" };
+  it("finds a repo's or app's friendly name", () => {
+    expect(repoLabel(labels, "api-core")).toBe("Backend");
+    expect(repoLabel(labels, "shop/admin")).toBe("Admin · Store");
+    expect(repoLabel(labels, "shop/api")).toBe("Store · api");
+    expect(repoLabel(labels, "other")).toBeNull();
+    expect(repoLabel(undefined, "api-core")).toBeNull();
   });
 });

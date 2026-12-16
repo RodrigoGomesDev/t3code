@@ -279,3 +279,24 @@ export const initialBaseUrl = (input: {
   const distinct = [...new Set(input.suggestions)];
   return distinct.length === 1 ? (distinct[0] ?? "") : "";
 };
+
+/**
+ * The friendly name `.kov/labels.json` gives a repo, or an app inside one (`shop/api` is read at
+ * `shop/api` or `shop/apps/api`, else as the repo's label plus the app's name).
+ */
+export const repoLabel = (
+  labels: Readonly<Record<string, string>> | undefined,
+  repoName: string,
+): string | null => {
+  if (labels === undefined) return null;
+  const exact = labels[repoName];
+  if (exact !== undefined) return exact;
+  const slash = repoName.indexOf("/");
+  if (slash < 0) return null;
+  const repo = repoName.slice(0, slash);
+  const app = repoName.slice(slash + 1);
+  const inApps = labels[`${repo}/apps/${app}`];
+  if (inApps !== undefined) return inApps;
+  const parent = labels[repo];
+  return parent === undefined ? null : `${parent} · ${app}`;
+};

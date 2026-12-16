@@ -65,6 +65,7 @@ import {
   findLoginEndpoint,
   initialBaseUrl,
   rankApiUrls,
+  repoLabel,
   readApiLogin,
   readBaseUrl,
   readStoredToken,
@@ -339,8 +340,8 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
               <NavRow
                 key={repo.name}
                 icon={<ServerIcon />}
-                title={repo.name}
-                detail={repo.kind}
+                title={repoLabel(discovery.labels, repo.name) ?? repo.name}
+                detail={repoLabel(discovery.labels, repo.name) === null ? repo.kind : repo.name}
                 active={selection?.kind === "api" && selection.repo === repo.name}
                 onClick={() => setSelection({ kind: "api", repo: repo.name })}
               />

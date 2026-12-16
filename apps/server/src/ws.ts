@@ -4338,6 +4338,7 @@ const layerWsRpc = (
           [WS_METHODS.databaseQuery]: (input) => database.query(input),
           [WS_METHODS.databaseSchema]: (input) => database.schema(input.url),
           [WS_METHODS.workspaceToolsDiscover]: (input) => workspaceTools.discover(input.projectId),
+          [WS_METHODS.workspaceToolsLabels]: (input) => workspaceTools.labels(input.projectId),
           [WS_METHODS.workspaceToolsQuery]: (input) => workspaceTools.query(input),
           [WS_METHODS.workspaceToolsSchema]: (input) => workspaceTools.schema(input),
           [WS_METHODS.workspaceToolsGetSavedQueries]: (input) =>

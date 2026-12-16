@@ -6,7 +6,7 @@ import type {
   ContextMenuItem as TreeContextMenuItem,
   ContextMenuOpenContext as TreeContextMenuOpenContext,
 } from "@pierre/trees";
-import type { ContextMenuSource, EnvironmentId, ProjectEntry } from "@t3tools/contracts";
+import type { ContextMenuSource, EnvironmentId, ProjectEntry, ProjectId } from "@t3tools/contracts";
 import { FileTree, useFileTree, useFileTreeSearch, useFileTreeSelector } from "@pierre/trees/react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
@@ -49,6 +49,8 @@ import { loadFileAncestors } from "./loadFileAncestors";
 import { useDirectoryEntries } from "./useDirectoryEntries";
 import { useFileDownload } from "./useFileDownload";
 import { useProjectPathSearch } from "~/state/queries";
+import { serverEnvironment } from "~/state/server";
+import { useAtomCommand } from "~/state/use-atom-command";
 import type { FileTabMode } from "~/rightPanelStore";
 import { isMacPlatform } from "~/lib/utils";
 import { useOwnerWindow } from "~/lib/ownerWindow";
@@ -69,6 +71,8 @@ interface FileBrowserPanelProps {
   onRefreshSelectedFile?: () => void;
   workspaceMutationId: string | null;
   answersPanelFind?: boolean;
+  /** Reads the project's `.kov/labels.json`, shown beside the folders it names. */
+  projectId?: ProjectId | undefined;
 }
 
 function treePath(entry: ProjectEntry): string {
@@ -184,6 +188,7 @@ export default function FileBrowserPanel({
   workspaceMutationId,
   hostFolder = false,
   answersPanelFind = false,
+  projectId,
 }: FileBrowserPanelProps) {
   const panelPath = (relativePath: string) =>
     hostFolder ? joinHostPath(cwd, relativePath) : relativePath;
@@ -329,6 +334,9 @@ export default function FileBrowserPanel({
   );
 
   const loadingDirectoriesRef = useRef(loadingDirectories);
+  const readLabels = useAtomCommand(serverEnvironment.workspaceToolsLabels);
+  const [folderLabels, setFolderLabels] = useState<Readonly<Record<string, string>>>({});
+  const folderLabelsRef = useRef(folderLabels);
   const revalidateDirectory = useStableCallback(revalidate);
   const dragMention = createFileTreeDragMentionController(
     hostFolder ? { mentionPath: (path: string) => joinHostPath(cwd, path) } : {},
@@ -367,9 +375,11 @@ export default function FileBrowserPanel({
       const open = row.kind === "directory" && row.isExpanded;
       // Pierre calls this for the rows it renders, which is the only sign of what is on screen.
       revalidateDirectory(open ? path : path.slice(0, Math.max(0, path.lastIndexOf("/"))));
-      return open && loadingDirectoriesRef.current.has(path)
-        ? { icon: "t3-tree-icon-loading", title: gt`Loading…` }
-        : null;
+      if (open && loadingDirectoriesRef.current.has(path)) {
+        return { icon: "t3-tree-icon-loading", title: gt`Loading…` };
+      }
+      const label = row.kind === "directory" ? folderLabelsRef.current[path] : undefined;
+      return label === undefined ? null : { text: label, title: label };
     },
     search: false,
     // Pierre reports a trimmed, lowercased query; only its close (Escape in the tree) changes the field.
@@ -384,6 +394,23 @@ export default function FileBrowserPanel({
     loadingDirectoriesRef.current = loadingDirectories;
     model.setComposition(model.getComposition());
   }, [loadingDirectories, model]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the project's folder labels from the server once.
+  useEffect(() => {
+    if (projectId === undefined || hostFolder) return;
+    let cancelled = false;
+    void readLabels({ environmentId, input: { projectId } }).then((response) => {
+      if (!cancelled && response._tag === "Success") setFolderLabels(response.value.labels);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [environmentId, projectId, hostFolder, readLabels]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- makes the Pierre tree model re-render row decorations when the labels arrive
+  useEffect(() => {
+    if (folderLabelsRef.current === folderLabels) return;
+    folderLabelsRef.current = folderLabels;
+    model.setComposition(model.getComposition());
+  }, [folderLabels, model]);
   const search = useFileTreeSearch(model);
   // Pierre restores the unfiltered tree when a search has no matches.
   const hasNoSearchMatches = search.value.trim().length > 0 && search.matchingPaths.length === 0;
