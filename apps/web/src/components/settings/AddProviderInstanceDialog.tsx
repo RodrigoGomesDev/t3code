@@ -49,6 +49,7 @@ import { WizardPanel, WizardPopup, WizardHeader, WizardFooter } from "../ui/wiza
 import {
   ADD_PROVIDER_WIZARD_STEPS,
   ACP_REGISTRY_WIZARD_STEPS,
+  claudeAccountConfig,
   LOCAL_ACP_WIZARD_STEPS,
   resolveAcpRegistryWizardNavigation,
   resolveWizardNavigation,
@@ -393,7 +394,9 @@ export function AddProviderInstanceDialog({
     const config =
       driver === "codex"
         ? { ...configByDriver[driver], setupMode: "existing" }
-        : (configByDriver[driver] ?? {});
+        : driver === "claudeAgent"
+          ? claudeAccountConfig(configByDriver[driver] ?? {}, instanceId)
+          : (configByDriver[driver] ?? {});
     const hasConfig = Object.keys(config).length > 0;
     const normalizedAccentColor = normalizeProviderAccentColor(accentColor);
 
@@ -793,6 +796,19 @@ export function AddProviderInstanceDialog({
                     onClick={() => void handleSave({ signIn: true })}
                   >
                     {isSaving ? gt`Adding...` : gt`Sign in to Codex`}
+                  </Button>
+                </>
+              ) : wizardStep === 0 && driver === "claudeAgent" ? (
+                <>
+                  <Button variant="outline" size="sm" onClick={() => navigateToStep(1)}>
+                    <T>Configure manually</T>
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={isSaving || !canManageProviders || instanceIdError !== null}
+                    onClick={() => void handleSave({ signIn: true })}
+                  >
+                    {isSaving ? gt`Adding...` : gt`Sign in to another Claude account`}
                   </Button>
                 </>
               ) : wizardStep < (isAcpRegistry ? 1 : 2) ? (

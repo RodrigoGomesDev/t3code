@@ -71,6 +71,7 @@ import {
 import { makeClaudeAuth } from "../ClaudeAuth.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { makeClaudeMaintenanceResolution } from "./ClaudeMaintenance.ts";
+import { linkClaudeSharedHome, resolveClaudeSharedHomeLayout } from "./ClaudeSharedHome.ts";
 const decodeClaudeSettings = Schema.decodeSync(ClaudeSettings);
 
 const DRIVER_KIND = ProviderDriverKind.make("claudeAgent");
@@ -153,6 +154,20 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
       Effect.provideService(Path.Path, path),
       Effect.provideService(HttpClient.HttpClient, httpClient),
     );
+    const sharedHomeLayout = yield* resolveClaudeSharedHomeLayout(effectiveConfig);
+    if (sharedHomeLayout !== null) {
+      // Without the links the account still signs in and works; it only starts threads afresh.
+      yield* linkClaudeSharedHome(sharedHomeLayout).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+        Effect.catch((error) =>
+          Effect.logWarning("Claude account folder could not share conversations.", {
+            instanceId,
+            message: error.message,
+          }),
+        ),
+      );
+    }
     const continuationGroupKey = yield* makeClaudeContinuationGroupKey(effectiveConfig, processEnv);
     const configDir = yield* resolveClaudeHomePath(effectiveConfig, processEnv);
     const accountConfigPath = yield* ClaudeResetCredits.claudeAccountConfigPath(

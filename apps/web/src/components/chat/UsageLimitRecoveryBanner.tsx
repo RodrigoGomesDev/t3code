@@ -37,6 +37,11 @@ type RecoveryProps = {
   resetPassed?: boolean;
   displayPassed?: boolean;
   onChange: (recovery: OrchestrationV2LimitRecoveryUpdate) => Promise<void>;
+  /** Other accounts that can continue this thread with its context. */
+  switchAccounts?: {
+    readonly targets: ReadonlyArray<{ readonly instanceId: string; readonly label: string }>;
+    readonly onSwitch: (instanceId: string) => Promise<void>;
+  };
 };
 
 function parseEpochMs(isoDate: string | null): number | null {
@@ -113,6 +118,10 @@ function usageLimitRecoveryBannerItem(
           ? resolve(msg`Reset ${{ time: formattedTime }}`)
           : resolve(msg`Resets ${{ time: formattedTime }}`)
       : resolve(msg("Reset time unavailable; retry manually"));
+  const switchActions =
+    props.switchAccounts === undefined || props.switchAccounts.targets.length === 0 ? null : (
+      <SwitchAccountActions key={`switch:${runId}`} {...props.switchAccounts} />
+    );
   if (!chatGptLimit) {
     return {
       id: `usage-limit-recovery:${runId}`,
@@ -121,7 +130,15 @@ function usageLimitRecoveryBannerItem(
       icon: <GaugeIcon />,
       title: resolve(msg("Usage limit reached")),
       description: resetDescription,
-      actions: recoveryActions,
+      actions:
+        switchActions === null ? (
+          recoveryActions
+        ) : (
+          <>
+            {switchActions}
+            {recoveryActions}
+          </>
+        ),
     };
   }
   // OpenAI's partner guidelines specify this ChatGPT notice and its actions.
@@ -213,6 +230,42 @@ function RecoveryActions({ runId, resetAt, recovery, snoozedUntil, onChange }: R
       >
         {pending ? gt`Saving...` : snoozed ? gt`Wake now` : gt`Snooze until reset`}
       </InlineButton>
+    </span>
+  );
+}
+
+function SwitchAccountActions({ targets, onSwitch }: NonNullable<RecoveryProps["switchAccounts"]>) {
+  const m = useMessages();
+  const gt = useGT();
+  const [pending, setPending] = useState<string | null>(null);
+  async function switchTo(instanceId: string) {
+    setPending(instanceId);
+    try {
+      await onSwitch(instanceId);
+    } catch (cause) {
+      toastManager.add({
+        type: "error",
+        title: m(msg("Could not continue with the other account")),
+        description: thrownErrorMessage(cause, m) ?? m(msg("An error occurred.")),
+      });
+    }
+    setPending(null);
+  }
+  // The two accounts with the most room left; the model picker reaches the rest.
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
+      {targets.slice(0, 2).map((target) => (
+        <InlineButton
+          key={target.instanceId}
+          touchTarget="padded"
+          disabled={pending !== null}
+          onClick={() => void switchTo(target.instanceId)}
+        >
+          {pending === target.instanceId
+            ? gt`Switching...`
+            : gt`Continue with ${{ account: target.label }}`}
+        </InlineButton>
+      ))}
     </span>
   );
 }

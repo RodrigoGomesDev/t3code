@@ -122,3 +122,23 @@ export function resolveAcpRegistryWizardNavigation(
     prerequisite: { step: 0, error: validation.selectionError },
   });
 }
+
+/**
+ * Another Claude instance on the default home would sign in to the same account. An extra Claude
+ * account gets its own folder, so its own sign-in, and shares the default home's conversations so
+ * a thread can move to it without losing context.
+ */
+export function claudeAccountConfig(
+  config: Readonly<Record<string, unknown>>,
+  instanceId: string,
+): Record<string, unknown> {
+  const homePath = typeof config.homePath === "string" ? config.homePath.trim() : "";
+  if (homePath.length > 0) return { ...config };
+  const sharedHomePath =
+    typeof config.sharedHomePath === "string" ? config.sharedHomePath.trim() : "";
+  return {
+    ...config,
+    homePath: `~/.claude-accounts/${instanceId}`,
+    sharedHomePath: sharedHomePath.length > 0 ? sharedHomePath : "~/.claude",
+  };
+}

@@ -153,11 +153,16 @@ export const claudeLocalSettingsDirectory = Effect.fn("claudeLocalSettingsDirect
 
 export const makeClaudeContinuationGroupKey = Effect.fn("makeClaudeContinuationGroupKey")(
   function* (
-    config: Pick<ClaudeSettings, "homePath">,
+    config: Pick<ClaudeSettings, "homePath"> & Partial<Pick<ClaudeSettings, "sharedHomePath">>,
     environment?: NodeJS.ProcessEnv,
   ): Effect.fn.Return<string, never, Path.Path | FileSystem.FileSystem> {
     const fileSystem = yield* FileSystem.FileSystem;
-    const resolvedHomePath = yield* resolveClaudeHomePath(config, environment);
+    const sharedHomePath = config.sharedHomePath?.trim() ?? "";
+    const resolvedHomePath =
+      sharedHomePath.length > 0 && config.homePath.trim().length > 0
+        ? // An account folder that shares another home resumes that home's sessions.
+          yield* resolveClaudeHomePath({ homePath: sharedHomePath })
+        : yield* resolveClaudeHomePath(config, environment);
     // Two instances that reach one Claude home through a symlink share sessions, so they can resume.
     // Only the key uses the real path: the spawn keeps the literal path, which names the Keychain login.
     const canonicalHomePath = yield* fileSystem

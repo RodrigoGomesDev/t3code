@@ -1,4 +1,10 @@
 {
+  "12317014d5540df6": "Não foi possível continuar com a outra conta",
+  "e7b259a165f8665c": "Trocando...",
+  "bf1159afd209a8f6": ["Continuar com ", ["account"]],
+  "bbedd739a0a04191": "Entrar com outra conta do Claude",
+  "ccbbd7fdbdae8616": [["window"], " ", ["percent"], "% usado"],
+  "ef91a7f8b7226a7e": ["reseta ", ["time"]],
   "38bc88e5f7a23e21": [
     [
       "count",

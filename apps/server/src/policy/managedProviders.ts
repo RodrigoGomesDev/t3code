@@ -92,6 +92,7 @@ const LAUNCH_CONFIG_FIELDS = [
   "launchArgs",
   "homePath",
   "shadowHomePath",
+  "sharedHomePath",
   "commandPath",
   "commandArgs",
   "serverUrl",
@@ -192,7 +193,10 @@ const HOME_VARIABLES: ReadonlyMap<
   ProviderDriverKind,
   { readonly variable: string; readonly fields: ReadonlyArray<string> }
 > = new Map([
-  [ProviderDriverKind.make("claudeAgent"), { variable: "CLAUDE_CONFIG_DIR", fields: ["homePath"] }],
+  [
+    ProviderDriverKind.make("claudeAgent"),
+    { variable: "CLAUDE_CONFIG_DIR", fields: ["homePath", "sharedHomePath"] },
+  ],
   [
     ProviderDriverKind.make("codex"),
     { variable: "CODEX_HOME", fields: ["homePath", "shadowHomePath"] },

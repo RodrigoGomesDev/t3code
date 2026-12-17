@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveWizardNavigation } from "./AddProviderInstanceDialog.logic";
+import { claudeAccountConfig, resolveWizardNavigation } from "./AddProviderInstanceDialog.logic";
 
 describe("resolveWizardNavigation", () => {
   const invalidId = { instanceIdError: "Instance ID is required." };
@@ -11,6 +11,26 @@ describe("resolveWizardNavigation", () => {
       kind: "blocked",
       step: 1,
       error: "Instance ID is required.",
+    });
+  });
+});
+
+describe("claudeAccountConfig", () => {
+  it("gives a new Claude account its own folder that shares the default conversations", () => {
+    expect(claudeAccountConfig({}, "claudeAgent_work")).toEqual({
+      homePath: "~/.claude-accounts/claudeAgent_work",
+      sharedHomePath: "~/.claude",
+    });
+  });
+
+  it("keeps a folder the user chose", () => {
+    expect(claudeAccountConfig({ homePath: "~/.claude-b", launchArgs: "" }, "x")).toEqual({
+      homePath: "~/.claude-b",
+      launchArgs: "",
+    });
+    expect(claudeAccountConfig({ sharedHomePath: "~/main" }, "x")).toEqual({
+      homePath: "~/.claude-accounts/x",
+      sharedHomePath: "~/main",
     });
   });
 });

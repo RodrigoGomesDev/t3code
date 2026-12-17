@@ -1,4 +1,10 @@
 {
+  "12317014d5540df6": "Could not continue with the other account",
+  "e7b259a165f8665c": "Switching...",
+  "bf1159afd209a8f6": ["Continue with ", ["account"]],
+  "bbedd739a0a04191": "Sign in to another Claude account",
+  "ccbbd7fdbdae8616": [["window"], " ", ["percent"], "% used"],
+  "ef91a7f8b7226a7e": ["resets ", ["time"]],
   "38bc88e5f7a23e21": [
     [
       "count",

@@ -46,6 +46,8 @@ import { ThreadFind, ThreadFindCanvas } from "./chat/ThreadFindProvider";
 import { closeThreadFindIn, openThreadFind, useThreadFindOpen } from "./chat/threadFindStore";
 import { THREAD_FIND_BAR_RESERVED_HEIGHT } from "./chat/ThreadFindBar";
 import { useUsageLimitRecoveryBannerItem } from "./chat/UsageLimitRecoveryBanner";
+import { accountSwitchTargets } from "./chat/accountSwitch.logic";
+import { ResponseUsageLine } from "./chat/ResponseUsageLine";
 import {
   isThreadEnvironmentLocked,
   resolveDraftHeroState,
@@ -998,6 +1000,7 @@ export default function ChatView(props: ChatViewProps) {
     }
   }
   const nowMinute = useNowMinute();
+  const setComposerDraftModelSelection = useComposerDraftStore((store) => store.setModelSelection);
   const draftDefaultModelSelection = draftThread
     ? resolveProjectSettings(
         settings,
@@ -3081,6 +3084,11 @@ export default function ChatView(props: ChatViewProps) {
     );
     return item ? [item] : [];
   });
+  const accountTargets = accountSwitchTargets(
+    providerInstanceEntries,
+    activeProviderInstanceId,
+    Date.parse(nowMinute),
+  );
   const limitRecoveryBanner = useUsageLimitRecoveryBannerItem(
     limitRecoveryRun !== null && activeThreadShell !== null
       ? {
@@ -3099,6 +3107,13 @@ export default function ChatView(props: ChatViewProps) {
               input: { threadId: activeThreadShell.id, limitRecovery },
             });
             if (result._tag === "Failure") throw squashAtomCommandFailure(result);
+          },
+          switchAccounts: {
+            targets: accountTargets.map((target) => ({
+              instanceId: target.instanceId,
+              label: target.displayName,
+            })),
+            onSwitch: (instanceId) => switchThreadAccountStable(instanceId),
           },
         }
       : null,
@@ -3612,6 +3627,16 @@ export default function ChatView(props: ChatViewProps) {
   };
   const sendPreviewAnnotationStable = useStableCallback(sendPreviewAnnotation);
   const onComposerResumeStable = useStableCallback(onResume);
+  // Same model and options on another account; the thread resumes with its context.
+  const switchThreadAccountStable = useStableCallback(async (instanceId: string) => {
+    const target = accountTargets.find((entry) => entry.instanceId === instanceId);
+    const current =
+      composerRef.current?.getSendContext().selectedModelSelection ?? activeThread?.modelSelection;
+    if (target === undefined || current === undefined) return;
+    const next = { ...current, instanceId: target.instanceId };
+    setComposerDraftModelSelection(composerDraftTarget, next, { explicit: true });
+    await onResume({ modelSelection: next });
+  });
   const onComposerCompactContextStable = useStableCallback(onCompactContext);
   // Rebuilt on every item update but only read from key handlers, so the composer can skip those.
   const readPromptHistoryStable = useStableCallback(readPromptHistory);
@@ -3817,7 +3842,9 @@ export default function ChatView(props: ChatViewProps) {
       .join(" · ") || null;
   // The end of the timeline holds the thread's present and next turns: what it is doing now,
   // its lifecycle status, guest messages awaiting you, then your queued messages.
+  const showsResponseUsage = isServerThread && activeThread !== undefined && !isWorking;
   const timelineFooter =
+    !showsResponseUsage &&
     pendingHandoff === null &&
     !hasThreadNow &&
     threadStatusLine === null &&
@@ -3842,6 +3869,15 @@ export default function ChatView(props: ChatViewProps) {
             threadRef={scopeThreadRef(activeThread.environmentId, activeThread.id)}
             onImageExpand={onExpandTimelineImageStable}
             onFileOpen={openFileAttachmentStable}
+          />
+        ) : null}
+        {showsResponseUsage ? (
+          <ResponseUsageLine
+            providerInstanceId={activeProviderInstanceId}
+            model={activeUsageModel}
+            providers={providerStatuses}
+            sources={serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES}
+            timestampFormat={timestampFormat}
           />
         ) : null}
         {hasQueuedTurns ? queuedRunsControl : null}
