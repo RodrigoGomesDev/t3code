@@ -1,7 +1,7 @@
 import type { EnvironmentId, ProjectId, WorkspaceAgent } from "@t3tools/contracts";
 import { BotIcon, ChevronDownIcon, WrenchIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { cn } from "~/lib/utils";
 import { serverEnvironment } from "~/state/server";
@@ -23,8 +23,26 @@ interface ProjectAgents {
 
 const OPEN_KEY = "kov:sidebar-areas-open";
 
-// Agents change only when someone edits `.kov/agents`; one read per project per session is enough.
+// Agents change only when someone edits `.kov/agents`; read each project once, and again when the
+// window comes back to the front, so a new briefing shows without restarting.
 const agentsByProject = new Map<string, ReadonlyArray<WorkspaceAgent>>();
+const pending = new Set<string>();
+const listeners = new Set<() => void>();
+let version = 0;
+
+const notify = () => {
+  version += 1;
+  for (const listener of listeners) listener();
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const getVersion = () => version;
 
 const projectKey = (project: SidebarAreaProject) => `${project.environmentId}:${project.projectId}`;
 
@@ -58,25 +76,35 @@ export function SidebarAreas(props: {
   const openAgentThread = useOpenAgentThread();
   const { isMobile, setOpenMobile } = useSidebar();
   const [open, setOpen] = useState(readOpen);
-  // Bumped when a project's agents arrive, so the cached list shows.
-  const [, setLoaded] = useState(0);
+  // Every mounted list re-renders when any project's agents arrive, not only the one that asked.
+  useSyncExternalStore(subscribe, getVersion);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads each project's agent list from the server once; the cache skips projects already read.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads each project's agent list from the server; the cache skips projects already read, and focus reads them again.
   useEffect(() => {
-    for (const project of props.projects) {
-      const key = projectKey(project);
-      if (agentsByProject.has(key)) continue;
-      agentsByProject.set(key, []);
-      void discover({
-        environmentId: project.environmentId,
-        input: { projectId: project.projectId },
-      }).then((response) => {
-        // A project that fails to read shows no areas until the app reloads.
-        if (response._tag !== "Success") return;
-        agentsByProject.set(key, response.value.agents ?? []);
-        setLoaded((count) => count + 1);
-      });
-    }
+    const load = (force: boolean) => {
+      for (const project of props.projects) {
+        const key = projectKey(project);
+        if (pending.has(key) || (!force && agentsByProject.has(key))) continue;
+        pending.add(key);
+        void discover({
+          environmentId: project.environmentId,
+          input: { projectId: project.projectId },
+        })
+          .then((response) => {
+            // A failed read keeps what was shown and tries again on the next focus.
+            if (response._tag !== "Success") return;
+            agentsByProject.set(key, response.value.agents ?? []);
+            notify();
+          })
+          .finally(() => {
+            pending.delete(key);
+          });
+      }
+    };
+    load(false);
+    const onFocus = () => load(true);
+    globalThis.addEventListener?.("focus", onFocus);
+    return () => globalThis.removeEventListener?.("focus", onFocus);
   }, [props.projects, discover]);
 
   const groups: ProjectAgents[] = props.projects
