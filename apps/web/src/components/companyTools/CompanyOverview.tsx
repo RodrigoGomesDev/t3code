@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
+import { AccountsPanel } from "../accounts/AccountsPanel";
 import { cn } from "~/lib/utils";
 
 import { Badge } from "../ui/badge";
@@ -100,6 +101,13 @@ export function CompanyOverview(props: {
               <T>New thread in this project</T>
             </Button>
           </div>
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <SectionTitle>
+            <T>Accounts</T>
+          </SectionTitle>
+          <AccountsPanel environmentId={environmentId} projectId={projectId} projectName={null} />
         </section>
 
         <section className="flex flex-col gap-2">

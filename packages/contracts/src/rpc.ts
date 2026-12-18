@@ -467,6 +467,13 @@ import {
   WorkspaceToolsError,
 } from "./workspaceTools.ts";
 import {
+  AccountsError,
+  AccountsOpenWebInput,
+  AccountsOpenWebResult,
+  AccountsOverview,
+  AccountsOverviewInput,
+} from "./accounts.ts";
+import {
   HostResourcesSnapshot,
   ResourceTelemetryHistory,
   ResourceTelemetryHistoryInput,
@@ -731,6 +738,8 @@ export const WS_METHODS = {
   workspaceToolsLogGroups: "workspaceTools.logGroups",
   workspaceToolsLogs: "workspaceTools.logs",
   workspaceToolsCognitoUsers: "workspaceTools.cognitoUsers",
+  accountsOverview: "accounts.overview",
+  accountsOpenWeb: "accounts.openWeb",
   serverListTextGeneratorModels: "server.listTextGeneratorModels",
   serverPrepareTriage: "server.prepareTriage",
   serverSignalProcess: "server.signalProcess",
@@ -1457,6 +1466,18 @@ const WsWorkspaceToolsCognitoUsersRpc = Rpc.make(WS_METHODS.workspaceToolsCognit
   payload: WorkspaceCognitoUsersInput,
   success: WorkspaceCognitoUsersResult,
   error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
+});
+
+const WsAccountsOverviewRpc = Rpc.make(WS_METHODS.accountsOverview, {
+  payload: AccountsOverviewInput,
+  success: AccountsOverview,
+  error: Schema.Union([AccountsError, EnvironmentAuthorizationError]),
+});
+
+const WsAccountsOpenWebRpc = Rpc.make(WS_METHODS.accountsOpenWeb, {
+  payload: AccountsOpenWebInput,
+  success: AccountsOpenWebResult,
+  error: Schema.Union([AccountsError, EnvironmentAuthorizationError]),
 });
 
 const WsServerListTextGeneratorModelsRpc = Rpc.make(WS_METHODS.serverListTextGeneratorModels, {
@@ -2963,6 +2984,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkspaceToolsLogGroupsRpc,
   WsWorkspaceToolsLogsRpc,
   WsWorkspaceToolsCognitoUsersRpc,
+  WsAccountsOverviewRpc,
+  WsAccountsOpenWebRpc,
   WsServerListTextGeneratorModelsRpc,
   WsServerPrepareTriageRpc,
   WsServerGetUsageSummaryRpc,

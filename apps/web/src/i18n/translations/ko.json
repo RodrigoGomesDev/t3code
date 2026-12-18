@@ -22860,5 +22860,30 @@
         "other": [["count"], " events, newest first"]
       }
     ]
-  ]
+  ],
+  "0218146cf46956ed": ["Could not open ", ["_gt_1"]],
+  "787bc313129bf0f7": ["Opened ", ["_gt_1"], " in the default browser"],
+  "f7c7701ddaeaac27": "Google Chrome was not found on this computer.",
+  "5bef69226a8c787b": ["Chrome has no profile named ", ["_gt_1"], "."],
+  "0749c4ae9acee858": "ok",
+  "fc081cb149e95b8d": "missing token",
+  "8f7aaafc34478a91": "profile not found",
+  "9df697d5f989cd8f": "This project",
+  "2cca3a72c1c6cb6e": "Check the accounts again",
+  "f879555f6ca62a00": ["Chrome: ", { "i": 1, "v": "v" }],
+  "ab7f7d00d0354802": [
+    "No accounts for this project yet, so its terminals and agents get the personal ones. Add ",
+    { "t": "code", "i": 1, "c": ".kov/accounts.json" },
+    " to give it its own."
+  ],
+  "3a2ffd76969d82ad": [
+    "No accounts for this project yet. Add ",
+    { "t": "code", "i": 1, "c": ".kov/accounts.json" },
+    " and its terminals and agents get them automatically."
+  ],
+  "7a5e6e900de72a8f": "No personal links yet.",
+  "9e600eee2fdac42a": "Accounts",
+  "aa1d1ee7ed19f3d2": "This project's accounts",
+  "e09ba92afb4de6cd": ["Open ", ["_gt_1"], " (", ["_gt_2"], ")"],
+  "01fc9f76f59fca54": "Accounts"
 }

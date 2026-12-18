@@ -141,6 +141,7 @@ import {
   resolveAttachmentPathById,
 } from "../../attachmentStore.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
+import * as AccountPresets from "../../accounts/AccountPresets.ts";
 import * as WindowsProcessEnvironment from "../../process/windowsProcessEnvironment.ts";
 import { getCodexServiceTierOptionValue } from "../../codexModelOptions.ts";
 import { ServerConfig } from "../../config.ts";
@@ -1887,6 +1888,8 @@ function codexThreadRuntimeParams(input: {
   readonly runtimePolicy?: ProviderAdapter.ProviderAdapterRuntimePolicy;
   readonly reasoningEffort?: string | undefined;
   readonly backgroundCompaction: boolean;
+  /** The project's account variables, for the thread's shell commands. */
+  readonly accountEnv?: Readonly<Record<string, string>>;
 }): {
   readonly cwd?: string;
   readonly model?: string;
@@ -1938,6 +1941,12 @@ function codexThreadRuntimeParams(input: {
       ...(input.threadId === null
         ? {}
         : {
+            ...Object.fromEntries(
+              Object.entries(input.accountEnv ?? {}).map(([name, value]) => [
+                `shell_environment_policy.set.${name}`,
+                value,
+              ]),
+            ),
             [`shell_environment_policy.set.${PortScanner.AGENT_THREAD_ENV}`]: input.threadId,
             // Codex starts the user's stdio MCP servers per thread, outside the shell policy.
             ...Object.fromEntries(
@@ -2218,6 +2227,13 @@ function isVariableMap(key: string, value: unknown): value is Record<string, unk
 }
 
 function isSensitiveCodexProtocolKey(key: string): boolean {
+  // Account variables (`.kov/accounts.json`) can hold a secret under any name.
+  if (
+    key.startsWith("shell_environment_policy.set.") &&
+    key !== `shell_environment_policy.set.${PortScanner.AGENT_THREAD_ENV}`
+  ) {
+    return true;
+  }
   const normalized = key.replace(/[^a-z0-9]/gi, "").toLowerCase();
   return (
     normalized.endsWith("authorization") ||
@@ -2441,6 +2457,14 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
       );
   const readMcpSession = (threadId: ThreadId | null) =>
     threadId === null ? Effect.undefined : mcpSessions.read(threadId);
+  // The project's `.kov/accounts.json` credentials; absent in tests and older hosts.
+  const accounts = Option.getOrUndefined(
+    yield* Effect.serviceOption(AccountPresets.AccountPresets),
+  );
+  const accountEnvFor = (threadId: ThreadId | null) =>
+    threadId === null || accounts === undefined
+      ? Effect.succeed({})
+      : accounts.envForThread(threadId);
   const { clientFactory, digest, fileSystem, idAllocator, serverConfig } = adapterOptions;
   const continuationRequests = adapterOptions.continuationRequests;
   return ProviderAdapter.ProviderAdapter.of({
@@ -8911,6 +8935,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 ...codexThreadRuntimeParams({
                   backgroundCompaction: asyncCompaction,
                   threadId: turnInput.threadId,
+                  accountEnv: yield* accountEnvFor(turnInput.threadId),
                   mcpSession,
                   mcpServerNames,
                   reasoningEffort: codexReasoningEffort(models, turnInput.modelSelection),
@@ -9354,13 +9379,15 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   Effect.flatMap(readMcpServerNames),
                 ),
                 backgroundCompactionEnabled,
+                accountEnvFor(providerThread.appThreadId),
               ]).pipe(
-                Effect.flatMap(([mcpSession, mcpServerNames, backgroundCompaction]) =>
+                Effect.flatMap(([mcpSession, mcpServerNames, backgroundCompaction, accountEnv]) =>
                   resumeNativeThread(threadId, mcpServerNames, {
                     excludeTurns: true,
                     ...codexThreadRuntimeParams({
                       backgroundCompaction,
                       threadId: providerThread.appThreadId,
+                      accountEnv,
                       mcpSession,
                       mcpServerNames,
                     }),
@@ -9550,31 +9577,34 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   readMcpServerNames(threadInput.runtimePolicy.cwd),
                   adapterOptions.models ?? Effect.succeed([]),
                   backgroundCompactionEnabled,
+                  accountEnvFor(threadInput.threadId),
                 ]),
               ),
-              Effect.flatMap(([mcpSession, mcpServerNames, models, backgroundCompaction]) =>
-                client
-                  .request("thread/start", {
-                    ...codexThreadRuntimeParams({
-                      backgroundCompaction,
-                      threadId: threadInput.threadId,
-                      mcpSession,
-                      mcpServerNames,
-                      modelSelection: threadInput.modelSelection,
-                      runtimePolicy: threadInput.runtimePolicy,
-                      reasoningEffort: codexReasoningEffort(models, threadInput.modelSelection),
-                    }),
-                    threadSource: IdAllocator.isDelegatedTaskThread(threadInput.threadId)
-                      ? "subagent"
-                      : "user",
-                  })
-                  .pipe(
-                    Effect.tap((response) =>
-                      Effect.sync(() => {
-                        recordLoad(response.thread.id, mcpServerNames, backgroundCompaction);
+              Effect.flatMap(
+                ([mcpSession, mcpServerNames, models, backgroundCompaction, accountEnv]) =>
+                  client
+                    .request("thread/start", {
+                      ...codexThreadRuntimeParams({
+                        backgroundCompaction,
+                        threadId: threadInput.threadId,
+                        accountEnv,
+                        mcpSession,
+                        mcpServerNames,
+                        modelSelection: threadInput.modelSelection,
+                        runtimePolicy: threadInput.runtimePolicy,
+                        reasoningEffort: codexReasoningEffort(models, threadInput.modelSelection),
                       }),
+                      threadSource: IdAllocator.isDelegatedTaskThread(threadInput.threadId)
+                        ? "subagent"
+                        : "user",
+                    })
+                    .pipe(
+                      Effect.tap((response) =>
+                        Effect.sync(() => {
+                          recordLoad(response.thread.id, mcpServerNames, backgroundCompaction);
+                        }),
+                      ),
                     ),
-                  ),
               ),
               Effect.tap((response) => {
                 appThreadByNativeThread.set(response.thread.id, threadInput.threadId);
@@ -9615,6 +9645,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 ...codexThreadRuntimeParams({
                   backgroundCompaction: asyncCompaction,
                   threadId: appThreadId,
+                  accountEnv: yield* accountEnvFor(appThreadId),
                   mcpSession: yield* readMcpSession(appThreadId),
                   mcpServerNames,
                   ...(threadInput.modelSelection === undefined
@@ -10856,6 +10887,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   ...codexThreadRuntimeParams({
                     backgroundCompaction: asyncCompaction,
                     threadId: threadInput.providerThread.appThreadId,
+                    accountEnv: yield* accountEnvFor(threadInput.providerThread.appThreadId),
                     mcpSession: yield* readMcpSession(threadInput.providerThread.appThreadId),
                     mcpServerNames,
                   }),
@@ -10911,6 +10943,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 ...codexThreadRuntimeParams({
                   backgroundCompaction: forkBackgroundCompaction,
                   threadId: threadInput.targetThreadId,
+                  accountEnv: yield* accountEnvFor(threadInput.targetThreadId),
                   mcpSession: yield* mcpSessions.read(threadInput.targetThreadId),
                   mcpServerNames,
                   ...(threadInput.modelSelection === undefined

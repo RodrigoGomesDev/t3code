@@ -1,7 +1,13 @@
-import { HttpClientMethod, OrchestratorMcpFailure, WorkspaceDiscovery } from "@t3tools/contracts";
+import {
+  AccountsOverview,
+  HttpClientMethod,
+  OrchestratorMcpFailure,
+  WorkspaceDiscovery,
+} from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
 
+import * as AccountPresets from "../../../accounts/AccountPresets.ts";
 import * as HttpClientService from "../../../httpClient/HttpClientService.ts";
 import * as CloudWatchLogsService from "../../../workspaceTools/CloudWatchLogsService.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
@@ -17,6 +23,7 @@ const shared = {
     WorkspaceToolsService.WorkspaceToolsService,
     HttpClientService.HttpClientService,
     CloudWatchLogsService.CloudWatchLogsService,
+    AccountPresets.AccountPresets,
   ],
 };
 
@@ -181,6 +188,16 @@ const CognitoUsersTool = Tool.make("kov_cognito_users", {
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
+const AccountsTool = Tool.make("kov_accounts", {
+  ...shared,
+  description:
+    "List the accounts this thread's project uses (`.kov/accounts.json`): CLI accounts (GitHub, GitLab, AWS, Supabase, keychain variables) with their login or profile and whether a token was found, and web links with their Chrome profile, plus the personal preset. Your shell already has the project's CLI credentials as environment variables (GH_TOKEN, GITLAB_TOKEN, AWS_PROFILE...); never switch global CLI accounts. No secret values are returned.",
+  success: AccountsOverview,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
 export const KovToolkit = Toolkit.make(
   WorkspaceDiscoverTool,
   DatabaseSchemaTool,
@@ -189,4 +206,5 @@ export const KovToolkit = Toolkit.make(
   LogGroupsTool,
   LogsTool,
   CognitoUsersTool,
+  AccountsTool,
 );

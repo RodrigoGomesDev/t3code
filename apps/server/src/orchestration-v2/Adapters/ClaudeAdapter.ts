@@ -225,6 +225,7 @@ import * as ServerConfig from "../../config.ts";
 import { NativeTelemetryClient } from "../../resourceTelemetry/NativeTelemetryClient.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
 import * as ProcessRunner from "../../processRunner.ts";
+import * as AccountPresets from "../../accounts/AccountPresets.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
@@ -1859,6 +1860,10 @@ export const makeLayerQueryRunner = (
           Effect.orElseSucceed(() => []),
         );
       const monitor = Option.getOrUndefined(yield* Effect.serviceOption(NativeTelemetryClient));
+      // The project's `.kov/accounts.json` credentials; absent in tests and older hosts.
+      const accounts = Option.getOrUndefined(
+        yield* Effect.serviceOption(AccountPresets.AccountPresets),
+      );
       const nativeTable = platform === "darwin" ? monitor?.processIdentities : undefined;
       // Both readers use epoch seconds so a sidecar restart preserves tracked orphans.
       const readProcessTable =
@@ -2006,11 +2011,14 @@ export const makeLayerQueryRunner = (
           endsOnFailedRequest = claudeHistoryEndsOnFailedRequest(history);
           resumeSessionAt = claudeResumeSessionAt(history) ?? resumeSessionAt;
         }
+        const accountEnv =
+          accounts === undefined ? {} : yield* accounts.envForThread(input.threadId);
         const queryOptions = {
           ...sdkOptions,
           ...(resumeSessionAt === undefined ? {} : { resumeSessionAt }),
           env: {
             ...(sdkOptions.env ?? hostEnvironment),
+            ...accountEnv,
             // The CLI would re-run a failed request by itself, then run the resume prompt as a second turn.
             ...(input.resume && !endsOnFailedRequest
               ? {

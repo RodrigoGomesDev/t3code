@@ -481,6 +481,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
   kov_log_groups: tool(["List", "Listing", "Listed", "log groups"], "cloud-logs"),
   kov_logs: tool(["Read", "Reading", "Read", "logs"], "cloud-logs"),
   kov_cognito_users: tool(["Look up", "Looking up", "Looked up", "sign-in users"], "user-lookup"),
+  kov_accounts: tool(["List", "Listing", "Listed", "project accounts"], "workspace-discover"),
   t3_attachment_prepare_upload: tool(
     ["Prepare", "Preparing", "Prepared", "an attachment upload"],
     "attachment-prepare",

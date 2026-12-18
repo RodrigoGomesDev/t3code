@@ -4143,6 +4143,11 @@ export default function ChatView(props: ChatViewProps) {
                 diffShortcutLabel={shortcutLabelForCommand(keybindings, "diff.toggle")}
                 toolsShortcutLabel={shortcutLabelForCommand(keybindings, "tools.open")}
                 rightPanelOpen={inlineRightPanelOwnsTitleBar}
+                project={{
+                  environmentId: activeProject.environmentId,
+                  projectId: activeProject.id,
+                  name: activeProject.title,
+                }}
               />
             ) : null}
           </header>

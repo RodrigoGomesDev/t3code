@@ -90,6 +90,7 @@ import { KovToolkit } from "./toolkits/kov/tools.ts";
 import * as KovHandlers from "./toolkits/kov/handlers.ts";
 import * as HttpClientService from "../httpClient/HttpClientService.ts";
 import * as CloudWatchLogsService from "../workspaceTools/CloudWatchLogsService.ts";
+import * as AccountPresets from "../accounts/AccountPresets.ts";
 import * as WorkspaceToolsService from "../workspaceTools/WorkspaceToolsService.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import * as ProjectHandlers from "./toolkits/project/handlers.ts";
@@ -1619,6 +1620,7 @@ const layerKovToolkit = servedToolkitRegistration(KovToolkit, KovHandlers.layer)
       HttpClientService.layer,
       WorkspaceToolsService.layer,
       CloudWatchLogsService.layer,
+      AccountPresets.layer,
     ),
   ),
 );

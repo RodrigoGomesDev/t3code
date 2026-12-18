@@ -43,6 +43,7 @@ import {
   ClaudeSettings,
   CodexSettings,
   ProviderInstanceId,
+  ThreadId,
 } from "@t3tools/contracts";
 import { makeKeyedCoalescingWorker } from "@t3tools/shared/KeyedCoalescingWorker";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
@@ -90,6 +91,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import { increment, terminalSessionsTotal } from "../observability/Metrics.ts";
 import { expandHomeVariable } from "@t3tools/provider-core/server/pathExpansion";
 import * as ProcessRunner from "../processRunner.ts";
+import * as AccountPresets from "../accounts/AccountPresets.ts";
 import * as WindowsProcessTable from "../process/windowsProcessTable.ts";
 import * as PortScanner from "../preview/PortScanner.ts";
 import * as NativeTelemetryClient from "../resourceTelemetry/NativeTelemetryClient.ts";
@@ -2055,6 +2057,12 @@ interface TerminalManagerOptions {
     ProviderInstanceTerminalEnvironment,
     TerminalProviderInstanceNotFoundError | TerminalProviderEnvironmentError
   >;
+  /**
+   * The thread's project account variables (`.kov/accounts.json`), read at each spawn over the
+   * inherited env. Kept out of the session's runtime env so a refreshed token never restarts a
+   * running shell.
+   */
+  accountEnvironment?: (threadId: string) => Effect.Effect<Readonly<Record<string, string>>>;
 }
 
 interface ProviderInstanceTerminalEnvironment {
@@ -2140,6 +2148,9 @@ export const make = Effect.fn("TerminalManager.make")(function* (
   const nativeTelemetry = yield* NativeTelemetryClient.NativeTelemetryClient;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const path = yield* Path.Path;
+  const accounts = Option.getOrUndefined(
+    yield* Effect.serviceOption(AccountPresets.AccountPresets),
+  );
   const resolveProviderInstanceEnvironment = Effect.fn(
     "terminal.resolveProviderInstanceEnvironment",
   )((rawProviderInstanceId: string, env: Record<string, string> | undefined) =>
@@ -2164,6 +2175,11 @@ export const make = Effect.fn("TerminalManager.make")(function* (
     registerTerminalProcesses: portDiscovery.registerTerminalProcesses,
     unregisterTerminal: portDiscovery.unregisterTerminal,
     resolveProviderInstanceEnvironment,
+    ...(accounts === undefined
+      ? {}
+      : {
+          accountEnvironment: (threadId: string) => accounts.envForThread(ThreadId.make(threadId)),
+        }),
   });
 });
 
@@ -3508,8 +3524,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
               Effect.provideService(FileSystem.FileSystem, fileSystem),
               withShellPreparationTimeout,
             );
+            const accountEnv =
+              options.accountEnvironment === undefined
+                ? {}
+                : yield* options.accountEnvironment(session.threadId);
             const terminalEnv = createTerminalSpawnEnv(
-              baseEnv,
+              { ...baseEnv, ...accountEnv },
               session.runtimeEnv,
               session.runtimeUnsetEnv,
               platform,

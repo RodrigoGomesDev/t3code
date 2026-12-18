@@ -2725,6 +2725,15 @@ export function createServerEnvironmentAtoms<R, E>(
         key: ({ environmentId, input }) => `${environmentId}:${input.projectId}`,
       },
     }),
+    /** A project's account preset and the personal one: logins and statuses, never secrets. */
+    accountsOverview: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:accounts:overview",
+      tag: WS_METHODS.accountsOverview,
+    }),
+    accountsOpenWeb: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:accounts:open-web",
+      tag: WS_METHODS.accountsOpenWeb,
+    }),
     workspaceToolsCognitoUsers: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:workspace-tools:cognito-users",
       tag: WS_METHODS.workspaceToolsCognitoUsers,

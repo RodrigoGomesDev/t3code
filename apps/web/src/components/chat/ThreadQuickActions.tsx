@@ -1,10 +1,20 @@
-import { DatabaseIcon, FileCodeIcon, GitCompareIcon, GlobeIcon, WrenchIcon } from "lucide-react";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import {
+  DatabaseIcon,
+  FileCodeIcon,
+  GitCompareIcon,
+  GlobeIcon,
+  UserRoundCogIcon,
+  WrenchIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useGT } from "gt-react";
 
 import { cn } from "~/lib/utils";
 
+import { AccountsContent, useAccountsOverview } from "../accounts/AccountsPanel";
 import { Button } from "../ui/button";
+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export interface ThreadQuickActionsProps {
@@ -23,6 +33,12 @@ export interface ThreadQuickActionsProps {
    * for them. With it open the chat column is narrow: icons only, beside the details toggle.
    */
   readonly rightPanelOpen: boolean;
+  /** The thread's project, for its accounts switcher. */
+  readonly project: {
+    readonly environmentId: EnvironmentId;
+    readonly projectId: ProjectId;
+    readonly name: string | null;
+  };
 }
 
 function QuickAction(props: {
@@ -59,6 +75,53 @@ function QuickAction(props: {
       {/* The label hides on narrow windows; the icon and tooltip stay. */}
       <span className={props.compact ? "sr-only" : "max-xl:hidden"}>{props.label}</span>
     </SharedTooltipTrigger>
+  );
+}
+
+/** Read only while the popover is open: checking runs the account CLIs on the server. */
+function AccountsPopupContent(props: ThreadQuickActionsProps["project"]) {
+  const query = useAccountsOverview(props.environmentId, props.projectId);
+  return (
+    <AccountsContent
+      environmentId={props.environmentId}
+      overview={query.data}
+      isPending={query.isPending}
+      error={query.error}
+      onRefresh={query.refresh}
+      projectName={props.name}
+    />
+  );
+}
+
+/**
+ * One click from any chat to the project's accounts: web links open in the company's Chrome
+ * profile, and the CLI accounts its terminals and agents get show their status.
+ */
+function AccountsQuickAction(props: {
+  project: ThreadQuickActionsProps["project"];
+  compact: boolean;
+}) {
+  const gt = useGT();
+  const label = gt({ context: "thread header button" })`Accounts`;
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            aria-label={gt`This project's accounts`}
+            className="shrink-0"
+            size="compact"
+            variant="ghost-muted"
+          />
+        }
+      >
+        <UserRoundCogIcon />
+        <span className={props.compact ? "sr-only" : "max-xl:hidden"}>{label}</span>
+      </PopoverTrigger>
+      <PopoverPopup width="lg" align="end">
+        <AccountsPopupContent {...props.project} />
+      </PopoverPopup>
+    </Popover>
   );
 }
 
@@ -124,6 +187,7 @@ export function ThreadQuickActions(props: ThreadQuickActionsProps) {
         compact={props.rightPanelOpen}
         onClick={props.onOpenTools}
       />
+      <AccountsQuickAction project={props.project} compact={props.rightPanelOpen} />
     </div>
   );
 }

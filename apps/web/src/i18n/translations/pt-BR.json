@@ -24115,5 +24115,30 @@
         "other": [["count"], " eventos, do mais recente ao mais antigo"]
       }
     ]
-  ]
+  ],
+  "0218146cf46956ed": ["Não foi possível abrir ", ["_gt_1"]],
+  "787bc313129bf0f7": [["_gt_1"], " aberto no navegador padrão"],
+  "f7c7701ddaeaac27": "O Google Chrome não foi encontrado neste computador.",
+  "5bef69226a8c787b": ["O Chrome não tem um perfil chamado ", ["_gt_1"], "."],
+  "0749c4ae9acee858": "ok",
+  "fc081cb149e95b8d": "sem token",
+  "8f7aaafc34478a91": "perfil não encontrado",
+  "9df697d5f989cd8f": "Este projeto",
+  "2cca3a72c1c6cb6e": "Verificar as contas de novo",
+  "f879555f6ca62a00": ["Chrome: ", { "i": 1, "v": "v" }],
+  "ab7f7d00d0354802": [
+    "Este projeto ainda não tem contas, então os terminais e agentes dele usam as pessoais. Crie ",
+    { "t": "code", "i": 1, "c": ".kov/accounts.json" },
+    " para dar contas próprias a ele."
+  ],
+  "3a2ffd76969d82ad": [
+    "Este projeto ainda não tem contas. Crie ",
+    { "t": "code", "i": 1, "c": ".kov/accounts.json" },
+    " e os terminais e agentes dele passam a usá-las automaticamente."
+  ],
+  "7a5e6e900de72a8f": "Nenhum link pessoal ainda.",
+  "9e600eee2fdac42a": "Contas",
+  "aa1d1ee7ed19f3d2": "Contas deste projeto",
+  "e09ba92afb4de6cd": ["Abrir ", ["_gt_1"], " (", ["_gt_2"], ")"],
+  "01fc9f76f59fca54": "Contas"
 }

@@ -15,6 +15,7 @@ import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
+import * as AccountPresets from "../../../accounts/AccountPresets.ts";
 import * as HttpClientService from "../../../httpClient/HttpClientService.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as CloudWatchLogsService from "../../../workspaceTools/CloudWatchLogsService.ts";
@@ -143,6 +144,27 @@ const layerServices = Layer.mergeAll(
           truncated: false,
         });
       },
+    }),
+  ),
+  Layer.succeed(
+    AccountPresets.AccountPresets,
+    AccountPresets.AccountPresets.of({
+      envForThread: () => Effect.succeed({}),
+      overview: () =>
+        Effect.succeed({
+          project: {
+            name: "Acme",
+            chromeProfile: "acme.example",
+            cli: [{ kind: "github", label: "acme-dev", detail: null, status: "ok" }],
+            web: [
+              { label: "Mail", url: "https://mail.example.com/", chromeProfile: "acme.example" },
+            ],
+            warnings: [],
+          },
+          personal: null,
+          personalEnvApplies: false,
+        }),
+      openWeb: unexpected("openWeb"),
     }),
   ),
   Layer.succeed(
@@ -330,6 +352,16 @@ it.layer(layerTest)("Kov MCP tools", (it) => {
       });
       const body = (result as { readonly body: string }).body;
       expect(body).toBe("é".repeat(KovHandlers.MAX_HTTP_BODY_BYTES / 2));
+    }),
+  );
+
+  it.effect("accounts lists the project's logins and statuses, below full access too", () =>
+    Effect.gen(function* () {
+      const result = yield* call("kov_accounts", {}, { runtimeMode: "approval-required" });
+      expect(result).toMatchObject({
+        project: { name: "Acme", cli: [{ kind: "github", label: "acme-dev", status: "ok" }] },
+        personalEnvApplies: false,
+      });
     }),
   );
 

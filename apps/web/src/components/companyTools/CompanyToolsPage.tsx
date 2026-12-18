@@ -58,6 +58,7 @@ import { type ApiEndpoint, fillPath, parseOpenApi } from "./openApi";
 import { filterOperations, operationKey, parseContract } from "./apiContract";
 import { ApiContractView } from "./ApiContractView";
 import { CompanyOverview } from "./CompanyOverview";
+import { AccountsPanel } from "../accounts/AccountsPanel";
 import {
   pickEnvironmentName,
   readLastToolsProject,
@@ -486,6 +487,11 @@ function CompanyWorkspace(props: { environmentId: EnvironmentId; projectId: Proj
                 <T>No API or database was found in this project yet.</T>
               </p>
               <ToolsHelp />
+              <AccountsPanel
+                environmentId={environmentId}
+                projectId={projectId}
+                projectName={null}
+              />
             </div>
           </ScrollArea>
         ) : (

@@ -63,6 +63,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   AppWindowIcon,
+  ExternalLinkIcon,
   ArrowLeftIcon,
   BotIcon,
   SendIcon,
@@ -134,7 +135,9 @@ import { readLocalApi } from "../localApi";
 import { desktopLocalBackendId } from "../connection/desktopLocal";
 import { filesystemEnvironment, useFilesystemReadAccess } from "../state/filesystem";
 import { projectEnvironment } from "../state/projects";
-import { useEnvironmentQuery } from "../state/query";
+import { useEnvironmentQuery, useEnvironmentQueryData } from "../state/query";
+import { useOpenAccountLink } from "./accounts/AccountsPanel";
+import { accountLinkItems } from "./accounts/accounts.logic";
 import { serverEnvironment } from "../state/server";
 import { threadEnvironment } from "../state/threads";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
@@ -966,6 +969,18 @@ function OpenCommandPaletteDialog(props: {
     currentProjectId,
   );
   const currentProjectCwd = currentProject?.workspaceRoot ?? null;
+  // The project's account links (`.kov/accounts.json`) and the personal ones.
+  const accountLinks = accountLinkItems(
+    useEnvironmentQueryData(
+      currentProject === undefined
+        ? null
+        : serverEnvironment.accountsOverview({
+            environmentId: currentProject.environmentId,
+            input: { projectId: currentProject.id },
+          }),
+    ),
+  );
+  const openAccountLink = useOpenAccountLink();
   const currentThreadActionItems = useCommandPaletteThreadActions({
     threadRef: activeThread ? scopeThreadRef(activeThread.environmentId, activeThread.id) : null,
     projectCwd: currentProjectCwd,
@@ -2189,6 +2204,20 @@ function OpenCommandPaletteDialog(props: {
       });
     },
   });
+  for (const link of accountLinks) {
+    const presetName =
+      link.presetName ?? (link.group === "personal" ? gt`Personal` : (currentProject?.title ?? ""));
+    actionItems.push({
+      kind: "action",
+      value: `action:open-account:${link.key}`,
+      searchTerms: ["account", "conta", "contas", "login", "chrome", link.label, presetName],
+      title: gt`Open ${link.label} (${presetName})`,
+      icon: <ExternalLinkIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        if (currentProject !== undefined) await openAccountLink(currentProject.environmentId, link);
+      },
+    });
+  }
   actionItems.push({
     kind: "action",
     value: "action:usage",

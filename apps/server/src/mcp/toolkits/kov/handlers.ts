@@ -7,6 +7,7 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
+import * as AccountPresets from "../../../accounts/AccountPresets.ts";
 import * as HttpClientService from "../../../httpClient/HttpClientService.ts";
 import * as CloudWatchLogsService from "../../../workspaceTools/CloudWatchLogsService.ts";
 import * as WorkspaceToolsService from "../../../workspaceTools/WorkspaceToolsService.ts";
@@ -263,6 +264,20 @@ export const layer = McpToolAccess.toLayer(KovToolkit, {
         searchedPools: result.searchedPools,
         failedPools: result.failures.map((failure) => `${failure.poolName}: ${failure.message}`),
       };
+    }),
+  ),
+  kov_accounts: McpToolAccess.readsAsCaller(() =>
+    Effect.gen(function* () {
+      const projectId = yield* callerProject({ fullAccess: false });
+      const accounts = yield* AccountPresets.AccountPresets;
+      return yield* accounts
+        .overview(projectId)
+        .pipe(
+          Effect.mapError(
+            (error) =>
+              new OrchestratorMcpFailure({ code: "invalid_request", message: error.message }),
+          ),
+        );
     }),
   ),
 });
