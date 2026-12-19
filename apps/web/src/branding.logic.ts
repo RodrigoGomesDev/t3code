@@ -4,7 +4,9 @@ export function formatAppDisplayName(input: {
   readonly baseName: string;
   readonly stageLabel: string;
 }): string {
-  if (input.stageLabel.trim().toLowerCase() === "latest") {
+  const stage = input.stageLabel.trim().toLowerCase();
+  // The stable build carries no suffix: "Beta" is the channel of a build made from source.
+  if (stage === "latest" || stage === "beta") {
     return input.baseName;
   }
 
