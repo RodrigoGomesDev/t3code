@@ -23,7 +23,7 @@ import { hasMcpFailuresAtom } from "../../state/presentation";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
-import { T3Wordmark } from "../T3Wordmark";
+import { KovLogo } from "../T3Wordmark";
 import {
   resolveEnvironmentIdentificationPillLabel,
   resolveSidebarStageBackdropVariant,
@@ -197,18 +197,13 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
-    <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
-      {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
-      <T3Wordmark aria-label="Kov" className="h-[1cap] w-auto shrink-0" />
-      <span
-        className={cn(
-          "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
-          onBackdrop ? "text-white/70" : "text-muted-foreground",
-        )}
-      >
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
-        {"Kov"}
-      </span>
+    <span className="inline-flex min-w-0 items-center">
+      <KovLogo
+        // oxlint-disable-next-line t3code/no-untranslated-copy -- product name
+        aria-label="Kov"
+        role="img"
+        className={cn("h-3.5 w-auto shrink-0", onBackdrop ? "text-white" : "text-foreground")}
+      />
     </span>
   );
 }
