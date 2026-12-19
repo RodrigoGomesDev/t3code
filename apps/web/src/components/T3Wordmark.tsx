@@ -22,8 +22,8 @@ export function T3Wordmark(props: SVGProps<SVGSVGElement>) {
 /** The long Kov logo: the purple bird, then KOV (chamfered geometric letters) in the current text color. */
 export function KovLogo(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox="0 0 698 207" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <path d={WORD_PATH} fill="currentColor" fillRule="evenodd" />
+    <svg viewBox="0 0 743 207" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <path d={WORD_PATH} fill="currentColor" fillRule="evenodd" transform="translate(45 0)" />
       <path d={BIRD_PATH} fill={KOV_PURPLE} />
     </svg>
   );
