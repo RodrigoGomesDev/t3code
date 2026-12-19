@@ -16,6 +16,7 @@ import {
   isExternalCliDependency,
   shouldBundleCliDependency,
 } from "../../scripts/lib/cli-external-packages.ts";
+import { kovRebrandPlugin } from "../../scripts/lib/kov-rebrand.ts";
 
 export { shouldBundleCliDependency };
 
@@ -90,6 +91,8 @@ export default mergeConfig(
     },
     pack: {
       plugins: [
+        // Kov fork: the product name in prompts, tool descriptions and server pages.
+        kovRebrandPlugin(),
         {
           // Every server module reads its version from this manifest import.
           name: "t3code:build-version",

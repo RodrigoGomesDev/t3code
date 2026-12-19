@@ -6,6 +6,7 @@ import { defaultInclude, defineConfig } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 
 import { isDesktopRuntimeExternalDependency } from "../../scripts/lib/desktop-external-packages.ts";
+import { kovRebrandPlugin } from "../../scripts/lib/kov-rebrand.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 
 const repoEnv = loadRepoEnv();
@@ -110,6 +111,8 @@ export default defineConfig({
         },
       },
       outputOptions: { codeSplitting: false },
+      // Kov fork: the product name in dialogs and permission prompts.
+      plugins: [kovRebrandPlugin()],
       entry: ["src/main.ts"],
       clean: true,
       deps: {
@@ -133,6 +136,7 @@ export default defineConfig({
         "src/snapShot/RegionSnapShotWorker.ts",
         "src/snapShot/SnapShotAccessibilityWorker.ts",
       ],
+      plugins: [kovRebrandPlugin()],
       clean: false,
       deps: {
         alwaysBundle: (id) => !id.startsWith("node:") && !isMainProcessExternal(id),
