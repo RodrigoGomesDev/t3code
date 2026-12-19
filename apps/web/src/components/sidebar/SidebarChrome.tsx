@@ -202,7 +202,7 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
         // oxlint-disable-next-line t3code/no-untranslated-copy -- product name
         aria-label="Kov"
         role="img"
-        className={cn("h-3.5 w-auto shrink-0", onBackdrop ? "text-white" : "text-foreground")}
+        className={cn("h-5 w-auto shrink-0", onBackdrop ? "text-white" : "text-foreground")}
       />
     </span>
   );
