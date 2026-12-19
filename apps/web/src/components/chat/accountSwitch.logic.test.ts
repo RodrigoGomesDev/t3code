@@ -15,6 +15,7 @@ function entry(
     readonly driver?: string;
     readonly enabled?: boolean;
     readonly auth?: "authenticated" | "unauthenticated";
+    readonly email?: string;
     readonly used?: number;
     readonly resetsAt?: string;
   } = {},
@@ -35,7 +36,10 @@ function entry(
           ],
         };
   const snapshot = {
-    auth: { status: overrides.auth ?? "authenticated" },
+    auth: {
+      status: overrides.auth ?? "authenticated",
+      ...(overrides.email === undefined ? {} : { email: overrides.email }),
+    },
     ...(usageLimits === undefined ? {} : { usageLimits }),
   } as unknown as ServerProvider;
   return {
@@ -98,5 +102,17 @@ describe("accountSwitchTargets", () => {
     const entries = [entry("claudeAgent", { group: undefined }), entry("work")];
     expect(accountSwitchTargets(entries, ProviderInstanceId.make("claudeAgent"), NOW)).toEqual([]);
     expect(accountSwitchTargets(entries, null, NOW)).toEqual([]);
+  });
+  it("skips another instance on the same sign-in", () => {
+    const targets = accountSwitchTargets(
+      [
+        entry("claudeAgent", { used: 100, resetsAt: LATER, email: "me@one.example" }),
+        entry("claude_same", { email: "ME@one.example" }),
+        entry("claude_other", { email: "me@two.example" }),
+      ],
+      ProviderInstanceId.make("claudeAgent"),
+      NOW,
+    );
+    expect(targets.map((target) => target.instanceId)).toEqual(["claude_other"]);
   });
 });
