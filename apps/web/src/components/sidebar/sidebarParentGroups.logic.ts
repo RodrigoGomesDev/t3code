@@ -1,7 +1,7 @@
 /**
  * Groups the boring sidebar's project folders by the folder that holds each project
- * (`~/clients/acme/api` and `~/clients/acme/web` share `acme`). Nothing here knows a
- * company by name: the parent folder on disk is the only signal.
+ * (`~/clients/acme/api` and `~/clients/acme/web` share `acme`), or by the section a person
+ * chose for a project. Nothing here knows a company by name.
  */
 
 export interface SidebarParentFolder {
@@ -31,20 +31,45 @@ export function workspaceParentFolder(workspaceRoot: string | null): SidebarPare
   return { key, label };
 }
 
+/** The header a chosen section gets: the disk folder with that name, or the section itself. */
+function sectionFolder(
+  section: string,
+  diskParentByLabel: ReadonlyMap<string, SidebarParentFolder>,
+): SidebarParentFolder {
+  const label = section.trim();
+  return (
+    diskParentByLabel.get(label.toLowerCase()) ?? { key: `section:${label.toLowerCase()}`, label }
+  );
+}
+
 /**
  * Orders folders into one run per parent folder, in the order each parent first appears,
- * keeping the folders' own order inside a run. Returns null when every folder shares one
- * parent (or none), because a single header would only add noise.
+ * keeping the folders' own order inside a run. A folder with a chosen section runs under it
+ * instead, joining the parent folder of the same name. Returns null when every folder shares
+ * one parent (or none), because a single header would only add noise.
  */
 export function groupFoldersByParent<F>(
   folders: readonly F[],
   workspaceRootOf: (folder: F) => string | null,
   keepBelow: (folder: F) => boolean,
+  sectionOf: (folder: F) => string | null = () => null,
 ): ReadonlyArray<SidebarParentGroup<F>> | null {
+  const diskParentByLabel = new Map<string, SidebarParentFolder>();
+  for (const folder of folders) {
+    if (keepBelow(folder) || sectionOf(folder)) continue;
+    const parent = workspaceParentFolder(workspaceRootOf(folder));
+    if (parent !== null && !diskParentByLabel.has(parent.label.toLowerCase()))
+      diskParentByLabel.set(parent.label.toLowerCase(), parent);
+  }
   const groups = new Map<string, { parent: SidebarParentFolder; folders: F[] }>();
   const below: F[] = [];
   for (const folder of folders) {
-    const parent = keepBelow(folder) ? null : workspaceParentFolder(workspaceRootOf(folder));
+    const section = keepBelow(folder) ? null : sectionOf(folder)?.trim() || null;
+    const parent = keepBelow(folder)
+      ? null
+      : section !== null
+        ? sectionFolder(section, diskParentByLabel)
+        : workspaceParentFolder(workspaceRootOf(folder));
     if (parent === null) {
       below.push(folder);
       continue;

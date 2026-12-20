@@ -58,6 +58,7 @@ import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ProjectRepositoriesSettings } from "./ProjectRepositoriesSettings";
 import { ProjectWorktreeLayoutSettings } from "./ProjectWorktreeLayoutSettings";
+import { SidebarSectionSettings } from "./SidebarSectionSettings";
 import {
   defaultProjectIcon,
   hasDefaultProjectIcon,
@@ -710,6 +711,7 @@ function ProjectDetail({
               />
             </>
           ) : null}
+          <SidebarSectionSettings />
         </SettingsSection>
         <ProjectDefaultsSettings category="project" />
         <ProjectActionsSettings />

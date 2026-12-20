@@ -275,6 +275,7 @@ import {
 import { lastToolsSearch, readLastToolsProject } from "./companyTools/companyTools.logic";
 import { SidebarAreas } from "./sidebar/SidebarAreas";
 import { SidebarOrganizeHint } from "./sidebar/SidebarOrganizeHint";
+import { sidebarSectionsAtom } from "../state/sidebarSections";
 import { SidebarParentFolderHeader } from "./sidebar/SidebarParentFolderHeader";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
@@ -507,11 +508,16 @@ function placeFoldersUnderParents<
   folders: readonly F[],
   collapsedKeys: readonly string[],
   routeKey: string | null,
+  sections: ReadonlyMap<string, string>,
 ): ReadonlyArray<PlacedFolder<F>> {
   const groups = groupFoldersByParent(
     folders,
     (folder) => folder.group.workspaceRoot,
     (folder) => folder.group.archived,
+    (folder) =>
+      folder.group.memberProjects
+        .map((member) => sections.get(`${member.environmentId}:${member.id}`))
+        .find((section) => section !== undefined) ?? null,
   );
   if (groups === null)
     return folders.map((folder) => ({ ...folder, parentHeader: null, headerOnly: false }));
@@ -663,6 +669,7 @@ function useSidebarThreads(input: {
     visibleSnoozedThreads,
     visibleWorkingThreads,
   } = shelves;
+  const sidebarSections = useAtomValue(sidebarSectionsAtom);
   const [collapsedParentKeys, setCollapsedParentKeys] = useLocalStorage(
     PARENT_GROUPS_COLLAPSED_KEY,
     EMPTY_PARENT_KEYS,
@@ -698,7 +705,12 @@ function useSidebarThreads(input: {
   const projectFolders =
     rawProjectFolders === null
       ? null
-      : placeFoldersUnderParents(rawProjectFolders, collapsedParentKeys, routeRowThreadKey);
+      : placeFoldersUnderParents(
+          rawProjectFolders,
+          collapsedParentKeys,
+          routeRowThreadKey,
+          sidebarSections,
+        );
   const orderedThreads = [
     ...pinnedThreads,
     ...(projectFolders === null

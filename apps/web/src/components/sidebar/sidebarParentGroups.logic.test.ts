@@ -52,4 +52,23 @@ describe("groupFoldersByParent", () => {
       [null, ["old"]],
     ]);
   });
+
+  it("runs a folder under its chosen section, joining the parent folder of that name", () => {
+    const sections: Record<string, string> = { shop: "Acme", pony: "Personal projects" };
+    expect(
+      groupFoldersByParent(
+        [
+          folder("api", "/w/acme/api"),
+          folder("shop", "/w/agency/shop"),
+          folder("pony", "/w/scratch/pony"),
+        ],
+        (f) => f.root,
+        (f) => f.archived,
+        (f) => sections[f.name] ?? null,
+      )?.map((g) => [g.parent?.label ?? null, g.folders.map((f) => f.name)]),
+    ).toEqual([
+      ["acme", ["api", "shop"]],
+      ["Personal projects", ["pony"]],
+    ]);
+  });
 });
