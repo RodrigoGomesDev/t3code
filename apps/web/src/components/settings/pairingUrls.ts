@@ -13,6 +13,12 @@ export function resolveHostedPairingUrl(endpointUrl: string, credential: string)
     return null;
   }
 
+  // Kov fork: no hosted app of its own unless one is configured, so an HTTPS backend serves the
+  // pairing page itself instead of sending the device to the upstream website.
+  if (!import.meta.env.VITE_HOSTED_APP_URL?.trim()) {
+    return resolveDesktopPairingUrl(endpointUrl, credential);
+  }
+
   return buildHostedPairingUrl({
     host: endpointUrl,
     token: credential,
