@@ -1,3 +1,4 @@
+import { failureReason } from "./failureReason";
 import type {
   DatabaseQueryResult,
   DatabaseTable,
@@ -124,7 +125,8 @@ function AccessDatabase(props: { target: DatabaseTarget; onOpenSql: (sql?: strin
       input: { projectId, environment: envName, databaseId },
     }).then((response) => {
       if (cancelled) return;
-      if (response._tag !== "Success") setSchemaError(unreachableMessage);
+      if (response._tag !== "Success")
+        setSchemaError(failureReason(response) ?? unreachableMessage);
       else if (response.value._tag === "Failed") setSchemaError(response.value.message);
       else setTables(response.value.tables);
     });

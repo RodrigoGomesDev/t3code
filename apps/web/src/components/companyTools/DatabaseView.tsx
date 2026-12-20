@@ -1,3 +1,4 @@
+import { failureReason } from "./failureReason";
 import type {
   DatabaseQueryResult,
   DatabaseTable,
@@ -154,7 +155,8 @@ export function DatabaseView(props: {
       input: { projectId, environment: envName, databaseId },
     }).then((response) => {
       if (cancelled) return;
-      if (response._tag !== "Success") setSchemaError(unreachableMessage);
+      if (response._tag !== "Success")
+        setSchemaError(failureReason(response) ?? unreachableMessage);
       else if (response.value._tag === "Failed") setSchemaError(response.value.message);
       else setTables(response.value.tables);
     });
@@ -168,7 +170,7 @@ export function DatabaseView(props: {
     setSchemaError(null);
     const response = await readSchema({ environmentId, input: ref });
     if (response._tag !== "Success") {
-      setSchemaError(unreachableMessage);
+      setSchemaError(failureReason(response) ?? unreachableMessage);
       return;
     }
     if (response.value._tag === "Failed") setSchemaError(response.value.message);
