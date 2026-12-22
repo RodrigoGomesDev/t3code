@@ -3137,34 +3137,34 @@ const readClaudeAppendSystemPromptFile = Effect.fnUntraced(function* (input: {
     );
 });
 
-export const CLAUDE_T3_MCP_TOOL_WILDCARD = "mcp__t3-code__*";
+export const CLAUDE_T3_MCP_TOOL_WILDCARD = "mcp__kov__*";
 
 // Keep in sync with OrchestratorToolkit Tool.Readonly annotations; ClaudeAdapter.test.ts checks this.
 export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
-  "mcp__t3-code__orchestrator_capabilities",
-  "mcp__t3-code__list_scheduled_tasks",
-  "mcp__t3-code__t3_background_wait",
-  "mcp__t3-code__t3_thread_list",
-  "mcp__t3-code__t3_thread_wait",
-  "mcp__t3-code__t3_worktree_status",
-  "mcp__t3-code__t3_worktree_list",
-  "mcp__t3-code__t3_project_list",
-  "mcp__t3-code__t3_project_read",
-  "mcp__t3-code__t3_thread_search",
-  "mcp__t3-code__t3_preview_list",
-  "mcp__t3-code__t3_environment_read",
-  "mcp__t3-code__t3_environment_links",
-  "mcp__t3-code__t3_mcp_servers_read",
-  "mcp__t3-code__t3_theme_read",
-  "mcp__t3-code__t3_widget_list",
-  "mcp__t3-code__html_preview",
-  "mcp__t3-code__html_render",
-  "mcp__t3-code__send_to_user",
-  "mcp__t3-code__t3_submit_output",
+  "mcp__kov__orchestrator_capabilities",
+  "mcp__kov__list_scheduled_tasks",
+  "mcp__kov__t3_background_wait",
+  "mcp__kov__t3_thread_list",
+  "mcp__kov__t3_thread_wait",
+  "mcp__kov__t3_worktree_status",
+  "mcp__kov__t3_worktree_list",
+  "mcp__kov__t3_project_list",
+  "mcp__kov__t3_project_read",
+  "mcp__kov__t3_thread_search",
+  "mcp__kov__t3_preview_list",
+  "mcp__kov__t3_environment_read",
+  "mcp__kov__t3_environment_links",
+  "mcp__kov__t3_mcp_servers_read",
+  "mcp__kov__t3_theme_read",
+  "mcp__kov__t3_widget_list",
+  "mcp__kov__html_preview",
+  "mcp__kov__html_render",
+  "mcp__kov__send_to_user",
+  "mcp__kov__t3_submit_output",
 ];
 
 // The name this adapter registers T3's MCP server under, and so the one Claude gives for it.
-const CLAUDE_T3_MCP_SERVER = "t3-code";
+const CLAUDE_T3_MCP_SERVER = "kov";
 
 // request_secret can wait an hour; exceed Claude's default 60 s timeout.
 export const CLAUDE_T3_MCP_TOOL_TIMEOUT_MS = 65 * 60 * 1_000;
@@ -10626,7 +10626,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             const { liveQuery, toolCall } = input;
             if (
               !toolCall.toolName.startsWith("mcp__") ||
-              toolCall.toolName.startsWith("mcp__t3-code__") ||
+              toolCall.toolName.startsWith("mcp__kov__") ||
               !claudeSupportsMcpApps(liveQuery.capabilities)
             ) {
               return undefined;

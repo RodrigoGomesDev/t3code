@@ -22,6 +22,31 @@
   "a66c64ce58785c87": "Pages and scripts the app keeps to open faster. It refills as you use the app.",
   "b3267ee35994bed5": "Clearing…",
   "3ec5fb24a1d31358": "Clear",
+  "1900b1333a815277": "Kommandot kov",
+  "fa6483550e627682": "Kommandot kov är inte tillgängligt.",
+  "02a593a55aa938d9": "Det gick inte att läsa in statusen för kommandot kov.",
+  "d543c64353a1852a": "Kunde inte installera kov",
+  "20da9a47183a86a2": "Kunde inte ta bort kov",
+  "8dad2276b92f28e6": "Kunde inte lägga till kov i PATH",
+  "e129361c5eac64e6": [
+    "En annan kov i ",
+    ["path"],
+    " körs först i en ny terminal. Ta bort den för att använda Kovs."
+  ],
+  "4018ff805415fac7": ["Kör Kovs CLI som `kov` från valfri terminal i WSL (", ["distro"], ")."],
+  "419dc5c8d1f7d1be": [
+    "Installerad i WSL (",
+    ["distro"],
+    ") i ",
+    ["path"],
+    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `kov`."
+  ],
+  "306ef5f4a1dd6d5f": "Kör Kovs CLI som `kov` från valfri terminal.",
+  "1edad890b0ebe282": [
+    "Installerad i ",
+    ["path"],
+    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `kov`."
+  ],
   "58a6074a492b7179": "Sidebar section",
   "9af9f9225e8f04d2": "The header this project sits under in the sidebar. A name shared with a folder joins it. Empty uses the folder that holds the project.",
   "066899e46051de6e": "Folder on disk",
@@ -9893,8 +9918,6 @@
   "1b97c33e42a717f1": "Utkastets miljö är inte tillgänglig för att städa transkriptionen.",
   "1db011556ef33d67": "Den ursprungliga transkriptionen lades till.",
   "6efe47ed9a984825": "Det gick inte att städa transkriptionen",
-  "148bdf408bc16284": "Kommandot t3 är inte tillgängligt.",
-  "1fd1fd941607f813": "Det gick inte att läsa in statusen för kommandot t3.",
   "9b0bc9933df21dd0": "Skrivbordsappens nätverksåtkomst är inte tillgänglig.",
   "cd762e21e23327b2": "Det gick inte att läsa in skrivbordsserverns exponeringsstatus.",
   "fdc822182cb2f080": "Det gick inte att läsa in skrivbordsappens annonserade slutpunkter.",
@@ -13982,26 +14005,6 @@
   "e91952ce5869d80c": "nu",
   "216ab7514aea1d61": "Starta utan agent",
   "3ea437f214bc0c1d": "Tillbaka",
-  "b089e0792d542bed": [
-    "T3 Code samlar in pseudonyma produktanvändningsdata för att förbättra appen. Se",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "integritetspolicyn"
-    },
-    " för att välja bort det."
-  ],
-  "b33f35083757b42c": [
-    "Se",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "integritetspolicyn"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Aktivera",
   "867aad9fa51d58df": "Konfigurera alla",
   "d45aa3e45e1f98e3": [
@@ -16976,15 +16979,6 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Kunde inte installera t3",
-  "53d25c6a8148e181": "Kunde inte ta bort t3",
-  "c5e4d388ae5d901d": "Kunde inte lägga till t3 i PATH",
-  "c194e14b8355cfd1": [
-    "En annan t3 i ",
-    ["path"],
-    " körs först i en ny terminal. Ta bort den för att använda T3 Codes."
-  ],
-  "fa6555b0b7d0ae5c": ["Kör T3 Codes CLI som `t3` från valfri terminal i WSL (", ["distro"], ")."],
   "985671631c3dd1db": [
     "Installerad i WSL (",
     ["distro"],
@@ -16992,14 +16986,6 @@
     ["path"],
     ". Öppna en ny WSL-terminal för att använda den."
   ],
-  "b5de56eab5cea1d8": [
-    "Installerad i WSL (",
-    ["distro"],
-    ") i ",
-    ["path"],
-    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `t3`."
-  ],
-  "003d296d65c98d09": "Kör T3 Codes CLI som `t3` från valfri terminal.",
   "497204e7b2dfae2d": ["Installerad i ", ["path"], ". Öppna en ny terminal för att använda den."],
   "08a21c563e58a6e1": [
     "Installerad i ",
@@ -17009,11 +16995,6 @@
     ". Öppna en ny terminal för att använda den."
   ],
   "0f4950bf5da43e32": ["Installerad i ", ["path"], ", som inte finns i din PATH än."],
-  "06d1d1d6663b2bf2": [
-    "Installerad i ",
-    ["path"],
-    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `t3`."
-  ],
   "9fcba6ab75be131d": "Ta bort",
   "5a7141d30e272792": "Installera",
   "73076e4b1abe7154": "OpenRouter-modell",
@@ -18544,10 +18525,6 @@
   "0be6b2546df12f66": "Stoppa",
   "7dbd7e8943e8931f": "Öppnar mikrofonen…",
   "efa31f38b611e912": "Kunde inte spela upp inspelningen. Försök spela in igen.",
-  "5e863511e8af63b1": "iPhone och iPad",
-  "9c44d877725e13a7": "Anslut till din server från din telefon eller surfplatta.",
-  "a70037f5ab490816": ["Länk till ", ["store"]],
-  "cdcdc54a444a3636": "Skanna med telefonens kamera.",
   "3f2d35c74165d3fb": [
     "Vi rekommenderar inte att du hanterar flera ",
     {
@@ -19998,8 +19975,6 @@
   ],
   "f21837892a7c1322": "Se dina agenter, importera projekt och konfigurera din telefon.",
   "4caaafb5bd6e5556": "Juridiskt",
-  "3f03f3e80b3c8c28": "Hur vi hanterar dina data, inklusive de pseudonyma produktanvändningsdata som T3 Code samlar in.",
-  "839480a750be0623": ["Hur vi hanterar dina data. ", ["telemetryOff"]],
   "54519fa37a8ba2b2": "Meddelanden för beroenden, resurser och valfria verktyg som T3 Code använder.",
   "e39a57514be028e9": "Granska",
   "7c0512387c3a42ea": "Stable",
@@ -20028,7 +20003,6 @@
   "126a28a1ad4b2d57": "Anslut en miljö för att välja dess modell för textgenerering.",
   "5fe5a45199fa9c07": "Inga leverantörer för textgenerering tillgängliga.",
   "99ceba64591c9257": "Visa diagnostik",
-  "66647e8c8123a51f": "Visa policy",
   "6d59e1e516e53d17": "Visa licenser",
   "717fd012104018c8": "Arkiverat",
   "d797fbfe831c7e34": "Öppna alla miljöer",
@@ -22007,14 +21981,9 @@
   "d503b7b5c884e329": "genererade trådtitlar prompt anpassad stil namngivning byt namn generera om",
   "4a586e2689f2d497": "om sök efter uppdateringar ladda ner installera uppgradera version",
   "44d8a71d6a8af6ff": "versionskanal stabil latest nightly förhandsversion",
-  "57e546f4a6e5972e": "Kommandot t3",
   "53950e7deed2d40e": "cli terminal skal sökväg installera kommandorad",
-  "91b2507cf21becbe": "Mobilapp",
-  "9fd00997254ee3c0": "telefon surfplatta iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Välkomstsida",
   "52cc0414cbdbfbcf": "introduktion konfiguration första start kom igång agenter importera projekt",
-  "c3bdc69d53bbc007": "Integritetspolicy",
-  "0c46d104588a93ed": "telemetri analys användningsdata spårning juridiskt avböj",
   "4a235d1b7925d25e": "OTel OTLP telemetri export slutpunkter loggar spår mätvärden Grafana",
   "ed563ada609c0b4a": "loggar spår processer resurshistorik fel spans cpu minne",
   "6d39b0ef101b8992": "rapport bugg problem t3 team skicka återkoppling agenter verktyg automatiskt när jag ber om det",

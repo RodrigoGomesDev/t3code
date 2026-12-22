@@ -1,6 +1,8 @@
 import { getLocale, msg } from "gt-i18n";
 
 import type { CustomFrontendSource } from "../app/DesktopCustomFrontend.ts";
+import { KOV_LICENSE_URL, kovDocsUrl } from "@t3tools/shared/kovLinks";
+
 import { m } from "../i18n/messages.ts";
 import { escapeHtml, renderHtml } from "../DesktopHtml.ts";
 import styles from "./frontend.css?raw";
@@ -8,8 +10,8 @@ import pickerTemplate from "./frontendPicker.html?raw";
 import unavailableTemplate from "./frontendUnavailable.html?raw";
 
 export const PICKER_ORIGIN = "https://frontend-picker.invalid";
-export const GUIDE = "https://t3.codes/docs/custom-frontends";
-export const TERMS = "https://t3.codes/terms-of-service#liability";
+export const GUIDE = kovDocsUrl("user/custom-frontends.md");
+export const TERMS = KOV_LICENSE_URL;
 
 export function pickerHtml(source: string, error?: string) {
   return renderHtml(pickerTemplate, {

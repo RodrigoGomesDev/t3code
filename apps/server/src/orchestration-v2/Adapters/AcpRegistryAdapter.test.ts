@@ -1018,7 +1018,7 @@ describe("AcpRegistryAdapter", () => {
       const http = (authorization: string, exposure: string) => [
         {
           type: "http",
-          name: "t3-code",
+          name: "kov",
           url: endpoint,
           headers: [
             { name: "Authorization", value: authorization },
@@ -1028,7 +1028,7 @@ describe("AcpRegistryAdapter", () => {
       ];
       const stdio = (authorization: string, proxy: boolean) => [
         {
-          name: "t3-code",
+          name: "kov",
           command: selfInvocation.command,
           args: [...selfInvocationArgs(selfInvocation, ["acp-mcp-bridge"])],
           env: [
@@ -1043,7 +1043,7 @@ describe("AcpRegistryAdapter", () => {
       const copilot = yield* inspectTransport({ agentId: "github-copilot-cli" });
       assert.deepEqual(copilot.initial.httpMcpServers, http("Bearer opened-token", "deferred"));
       assert.deepEqual(copilot.initial.acpMcpServers, [
-        { type: "acp", name: "t3-code", serverId: "t3-code" },
+        { type: "acp", name: "kov", serverId: "kov" },
       ]);
       assert.deepEqual(copilot.initial.mcpServers, stdio("Bearer opened-token", false));
       assert.deepEqual(

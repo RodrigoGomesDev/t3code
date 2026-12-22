@@ -31,6 +31,24 @@ describe("resolveT3McpToolPresentation", () => {
       expect(resolveT3McpToolPresentation(`mcp__another-server__${tool}`), tool).toBeNull();
     }
   });
+
+  it("recognizes the kov server name beside the t3-code name older threads recorded", () => {
+    for (const tool of T3_MCP_TOOL_NAMES) {
+      const presentation = resolveT3McpToolPresentation(tool);
+      for (const prefix of ["mcp__kov__", "kov.", "kov-direct.", "mcp__kov_direct__", "kov · "]) {
+        expect(resolveT3McpToolPresentation(`${prefix}${tool} completed`), tool).toEqual(
+          presentation,
+        );
+      }
+    }
+  });
+
+  it("keeps Kov's own kov_ tools whole instead of reading kov_ as the server", () => {
+    const logs = resolveT3McpToolPresentation("kov_logs");
+    expect(logs).not.toBeNull();
+    expect(resolveT3McpToolPresentation("mcp__kov__kov_logs")).toEqual(logs);
+    expect(resolveT3McpToolPresentation("kov_kov_logs")).toEqual(logs);
+  });
 });
 
 describe("resolveT3McpSummaryAction", () => {

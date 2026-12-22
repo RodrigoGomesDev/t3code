@@ -1898,7 +1898,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             ? {
                 mcpServers: {
                   // Muse's required default fails runs if T3 tools are unreachable; make them optional.
-                  "t3-code": {
+                  kov: {
                     transport: "streamableHttp",
                     mode: "optional",
                     url: mcpSession.endpoint,
