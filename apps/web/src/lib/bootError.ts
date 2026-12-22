@@ -2,7 +2,7 @@ import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
 import { KOV_REPOSITORY_URL } from "@t3tools/shared/kovLinks";
 
 // Kov's own CLI, never `npx t3`, which would fetch T3 Code's from npm.
-const FALLBACK_TRIAGE_COMMAND = "t3 triage";
+const FALLBACK_TRIAGE_COMMAND = "kov triage";
 const DOWNLOAD_URL = KOV_REPOSITORY_URL;
 const ISSUE_URL = `${KOV_REPOSITORY_URL}/issues/new`;
 const LAST_FAILURE_KEY = "t3code:boot-failed-at";
@@ -33,7 +33,7 @@ export async function resolveTriageCommand(bridge: DesktopBridge | undefined) {
     if (state?.launcherPath) {
       // In WSL-only mode onPath describes the distro, not the host shell this command is pasted into.
       return state.onPath && state.wslDistro === undefined
-        ? "t3 triage"
+        ? "kov triage"
         : `${launcherCommand(state.launcherPath)} triage`;
     }
   } catch (error) {

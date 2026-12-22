@@ -1,4 +1,33 @@
 {
+  "1900b1333a815277": "Comando kov",
+  "fa6483550e627682": "O comando kov não está disponível.",
+  "02a593a55aa938d9": "Falha ao carregar o estado do comando kov.",
+  "d543c64353a1852a": "Não foi possível instalar o kov",
+  "20da9a47183a86a2": "Não foi possível remover o kov",
+  "8dad2276b92f28e6": "Não foi possível adicionar o kov ao PATH",
+  "e129361c5eac64e6": [
+    "Outro kov em ",
+    ["path"],
+    " roda primeiro em um novo terminal. Remova-o para usar o do Kov."
+  ],
+  "4018ff805415fac7": [
+    "Execute o CLI do Kov como `kov` em qualquer terminal no WSL (",
+    ["distro"],
+    ")."
+  ],
+  "419dc5c8d1f7d1be": [
+    "Instalado no WSL (",
+    ["distro"],
+    ") em ",
+    ["path"],
+    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `kov`."
+  ],
+  "306ef5f4a1dd6d5f": "Execute o CLI do Kov como `kov` em qualquer terminal.",
+  "1edad890b0ebe282": [
+    "Instalado em ",
+    ["path"],
+    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `kov`."
+  ],
   "58a6074a492b7179": "Seção na barra lateral",
   "9af9f9225e8f04d2": "O título sob o qual este projeto aparece na barra lateral. Um nome igual ao de uma pasta se junta a ela. Vazio usa a pasta que contém o projeto.",
   "066899e46051de6e": "Pasta no disco",
@@ -9952,8 +9981,6 @@
   "1b97c33e42a717f1": "O ambiente do rascunho não está disponível para limpar a transcrição.",
   "1db011556ef33d67": "A transcrição original foi adicionada.",
   "6efe47ed9a984825": "Falha ao limpar a transcrição",
-  "148bdf408bc16284": "O comando t3 não está disponível.",
-  "1fd1fd941607f813": "Falha ao carregar o estado do comando t3.",
   "9b0bc9933df21dd0": "O acesso à rede do desktop não está disponível.",
   "cd762e21e23327b2": "Falha ao carregar o estado de exposição do servidor do desktop.",
   "fdc822182cb2f080": "Falha ao carregar os endpoints anunciados do desktop.",
@@ -17046,19 +17073,6 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Não foi possível instalar o t3",
-  "53d25c6a8148e181": "Não foi possível remover o t3",
-  "c5e4d388ae5d901d": "Não foi possível adicionar o t3 ao PATH",
-  "c194e14b8355cfd1": [
-    "Outro t3 em ",
-    ["path"],
-    " roda primeiro em um novo terminal. Remova-o para usar o do T3 Code."
-  ],
-  "fa6555b0b7d0ae5c": [
-    "Execute o CLI do T3 Code como `t3` em qualquer terminal no WSL (",
-    ["distro"],
-    ")."
-  ],
   "985671631c3dd1db": [
     "Instalado no WSL (",
     ["distro"],
@@ -17066,14 +17080,6 @@
     ["path"],
     ". Abra um novo terminal do WSL para usá-lo."
   ],
-  "b5de56eab5cea1d8": [
-    "Instalado no WSL (",
-    ["distro"],
-    ") em ",
-    ["path"],
-    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `t3`."
-  ],
-  "003d296d65c98d09": "Execute o CLI do T3 Code como `t3` em qualquer terminal.",
   "497204e7b2dfae2d": ["Instalado em ", ["path"], ". Abra um novo terminal para usá-lo."],
   "08a21c563e58a6e1": [
     "Instalado em ",
@@ -17083,11 +17089,6 @@
     ". Abra um novo terminal para usá-lo."
   ],
   "0f4950bf5da43e32": ["Instalado em ", ["path"], ", que ainda não está no seu PATH."],
-  "06d1d1d6663b2bf2": [
-    "Instalado em ",
-    ["path"],
-    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `t3`."
-  ],
   "9fcba6ab75be131d": "Remover",
   "5a7141d30e272792": "Instalar",
   "73076e4b1abe7154": "Modelo do OpenRouter",
@@ -18637,10 +18638,6 @@
   "0be6b2546df12f66": "Parar",
   "7dbd7e8943e8931f": "Abrindo microfone…",
   "efa31f38b611e912": "Não foi possível reproduzir esta gravação. Tente gravar novamente.",
-  "5e863511e8af63b1": "iPhone e iPad",
-  "9c44d877725e13a7": "Conecte-se ao seu servidor pelo celular ou tablet.",
-  "a70037f5ab490816": ["Link da ", ["store"]],
-  "cdcdc54a444a3636": "Escaneie com a câmera do celular.",
   "3f2d35c74165d3fb": [
     "Não recomendamos gerenciar várias contas ",
     {
@@ -22097,10 +22094,7 @@
   "d503b7b5c884e329": "títulos gerados de threads prompt estilo personalizado nomenclatura renomear gerar novamente",
   "4a586e2689f2d497": "sobre verificar atualizações baixar instalar atualizar versão",
   "44d8a71d6a8af6ff": "canal de versões estável latest nightly pré-lançamento",
-  "57e546f4a6e5972e": "Comando t3",
   "53950e7deed2d40e": "cli terminal shell path instalar linha de comando",
-  "91b2507cf21becbe": "App móvel",
-  "9fd00997254ee3c0": "celular tablet iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Página de boas-vindas",
   "52cc0414cbdbfbcf": "integração configuração primeira execução primeiros passos agentes importar projetos",
   "4a235d1b7925d25e": "OTel OTLP telemetria exportar endpoints logs traces métricas Grafana",
