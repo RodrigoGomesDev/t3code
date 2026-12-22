@@ -8,39 +8,21 @@ import * as Path from "effect/Path";
 import { FetchHttpClient } from "effect/http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 
-import * as ProjectService from "../project/ProjectService.ts";
 import { parseDotenv } from "./parseDotenv.ts";
 import * as WorkspaceToolsService from "./WorkspaceToolsService.ts";
 
-const unexpected = (name: string) => () => Effect.die(new Error(`Unexpected call to ${name}`));
 const projectId = ProjectId.make("project-1");
 
 const withProject = (workspaceRoot: string) =>
-  Layer.succeed(
-    ProjectService.ProjectService,
-    ProjectService.ProjectService.of({
-      create: unexpected("create"),
-      bootstrap: unexpected("bootstrap"),
-      update: unexpected("update"),
-      finishClone: unexpected("finishClone"),
-      delete: unexpected("delete"),
-      getById: unexpected("getById"),
-      getByWorkspaceRoot: unexpected("getByWorkspaceRoot"),
-      workspaceScanDirectory: unexpected("workspaceScanDirectory"),
-      snapshot: Effect.die(new Error("Unexpected call to snapshot")),
-      listPage: unexpected("listPage"),
-      getShell: () =>
-        Effect.succeedSome({
-          id: projectId,
-          title: "Company",
-          workspaceRoot,
-          defaultModelSelection: null,
-          scripts: [],
-          createdAt: "2026-01-01T00:00:00.000Z",
-          updatedAt: "2026-01-01T00:00:00.000Z",
-        }),
-      listShells: unexpected("listShells"),
-      topologyRevision: Effect.die(new Error("Unexpected call to topologyRevision")),
+  WorkspaceToolsService.layerWithProjectShell(() =>
+    Effect.succeedSome({
+      id: projectId,
+      title: "Company",
+      workspaceRoot,
+      defaultModelSelection: null,
+      scripts: [],
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
     }),
   );
 
@@ -104,15 +86,8 @@ const fixture = Effect.gen(function* () {
 
 const provide = (root: string) =>
   Effect.provide(
-    WorkspaceToolsService.layer.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          withProject(root),
-          NodeServices.layer,
-          NodeCrypto.layer,
-          FetchHttpClient.layer,
-        ),
-      ),
+    withProject(root).pipe(
+      Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, FetchHttpClient.layer)),
     ),
   );
 

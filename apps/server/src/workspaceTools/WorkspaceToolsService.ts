@@ -225,10 +225,12 @@ export const projectDatabaseLabel = (variable: string) =>
     .join("-")
     .toLowerCase() || "database";
 
-const make = Effect.gen(function* () {
+/** The one project read this service needs: its workspace root. */
+type GetProjectShell = ProjectService.ProjectService["Service"]["getShell"];
+
+const makeWith = Effect.fn("WorkspaceToolsService.make")(function* (getShell: GetProjectShell) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const projects = yield* ProjectService.ProjectService;
   // Captured so resolving an AWS secret can sign and send its request later.
   const context = yield* Effect.context<Digest.Digest | Mac.Mac | HttpClient.HttpClient>();
 
@@ -241,7 +243,7 @@ const make = Effect.gen(function* () {
   const exists = (file: string) => fs.exists(file).pipe(Effect.orElseSucceed(() => false));
 
   const projectRoot = (projectId: ProjectId) =>
-    projects.getShell(projectId).pipe(
+    getShell(projectId).pipe(
       Effect.mapError(() => fail("Could not read the project.")),
       Effect.flatMap(
         Option.match({
@@ -594,4 +596,11 @@ const make = Effect.gen(function* () {
   return WorkspaceToolsService.of({ discover, labels, query, schema });
 });
 
-export const layer = Layer.effect(WorkspaceToolsService, make);
+export const layer = Layer.effect(
+  WorkspaceToolsService,
+  Effect.flatMap(ProjectService.ProjectService, (projects) => makeWith(projects.getShell)),
+);
+
+/** For tests: the service over a given project lookup instead of the project store. */
+export const layerWithProjectShell = (getShell: GetProjectShell) =>
+  Layer.effect(WorkspaceToolsService, makeWith(getShell));
