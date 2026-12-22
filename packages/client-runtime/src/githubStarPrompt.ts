@@ -1,9 +1,10 @@
 import { type EnvironmentId, SourceControlProviderKind } from "@t3tools/contracts";
+import { KOV_REPOSITORY } from "@t3tools/shared/kovLinks";
 
 // The GitHub star prompt's rules, shared by every client: when to ask, what counts as a
 // dismissal, and which servers still need one written.
 
-const GITHUB_STAR_PROMPT_REPOSITORY = "pingdotgg/t3code";
+const GITHUB_STAR_PROMPT_REPOSITORY = KOV_REPOSITORY;
 export const GITHUB_STAR_PROMPT_URL = `https://github.com/${GITHUB_STAR_PROMPT_REPOSITORY}`;
 // Separate keys so a count written by another tab can never undo a dismissal.
 export const GITHUB_STAR_PROMPT_SENT_KEY = "t3code:github-star-prompt:sent";
@@ -13,7 +14,10 @@ export const GITHUB_STAR_PROMPT_IDLE_MS = 30_000;
 const PROMPTS_BEFORE_ASKING = 5;
 
 /** Whether the prompt may ask once `sent` prompts were counted. */
-export const asksAfterPrompts = (sent: number): boolean => sent > PROMPTS_BEFORE_ASKING;
+// Kov is a personal app: it never asks its own user for a star.
+const STAR_PROMPT_ENABLED = false;
+export const asksAfterPrompts = (sent: number): boolean =>
+  STAR_PROMPT_ENABLED && sent > PROMPTS_BEFORE_ASKING;
 
 export interface StarPromptServer {
   readonly environmentId: EnvironmentId;

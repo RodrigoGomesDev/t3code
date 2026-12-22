@@ -270,9 +270,6 @@ function setEnvironment(id: EnvironmentId, state: Partial<MockEnvState> = {}) {
   });
 }
 
-const serverDismissed = (id: EnvironmentId) =>
-  registryState.envs.get(id)?.settings?.githubStarPromptDismissed;
-
 function setup({
   sent = 0,
   writable = true,
@@ -365,34 +362,12 @@ async function startSession() {
 describe("recordPromptSent", () => {
   vi.useFakeTimers();
 
-  it("asks after five prompts, once per session, and never again once closed", async () => {
-    const store = setup();
-    let session = await startSession();
-    for (let sent = 0; sent < 5; sent++) await session.send();
+  // Kov never asks its own user for a star, however many prompts are sent.
+  it("never asks, however many prompts are sent", async () => {
+    setup();
+    const session = await startSession();
+    for (let sent = 0; sent < 20; sent++) await session.send();
     expect(add).not.toHaveBeenCalled();
-
-    await session.send();
-    await session.send();
-    expect(add).toHaveBeenCalledOnce();
-
-    // A reload without a close saves nothing, so the next session asks again.
-    expect(serverDismissed(environmentId)).toBe(false);
-    session = await startSession();
-    await session.send();
-    expect(add).toHaveBeenCalledTimes(2);
-
-    add.mock.lastCall?.[0].onClose?.();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(store.get(DISMISSED_KEY)).toBe("true");
-    expect(clientSettingsState.value?.githubStarPromptDismissed).toBe(true);
-    expect(serverDismissed(environmentId)).toBe(true);
-
-    // A reinstall or a new browser has empty client stores; the server still holds the dismissal.
-    store.delete(DISMISSED_KEY);
-    clientSettingsState.value = DEFAULT_CLIENT_SETTINGS;
-    session = await startSession();
-    for (let sent = 0; sent < 10; sent++) await session.send();
-    expect(add).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
   });
 });
