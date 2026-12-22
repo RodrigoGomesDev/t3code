@@ -2312,6 +2312,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:database:schema",
       tag: WS_METHODS.databaseSchema,
     }),
+    kovDiskUsage: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:kov:disk-usage",
+      tag: WS_METHODS.kovGetDiskUsage,
+    }),
     httpClientGetCollection: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:http-client:get-collection",
       tag: WS_METHODS.httpClientGetCollection,

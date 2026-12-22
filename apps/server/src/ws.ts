@@ -328,6 +328,7 @@ import * as SourceControlDiscovery from "./sourceControl/SourceControlDiscovery.
 import * as OtlpEndpointCheck from "./observability/OtlpEndpointCheck.ts";
 import * as HttpClientService from "./httpClient/HttpClientService.ts";
 import * as DatabaseService from "./database/DatabaseService.ts";
+import * as KovDiskUsage from "./kovDiskUsage/KovDiskUsage.ts";
 import * as WorkspaceToolsService from "./workspaceTools/WorkspaceToolsService.ts";
 import * as AccountPresets from "./accounts/AccountPresets.ts";
 import { suggestSql } from "./workspaceTools/sqlAssist.ts";
@@ -3479,6 +3480,7 @@ const layerWsRpc = (
         const otlpEndpointCheck = yield* OtlpEndpointCheck.OtlpEndpointCheck;
         const httpClient = yield* HttpClientService.HttpClientService;
         const database = yield* DatabaseService.DatabaseService;
+        const kovDiskUsage = yield* KovDiskUsage.KovDiskUsageService;
         const workspaceTools = yield* WorkspaceToolsService.WorkspaceToolsService;
         const accountPresets = yield* AccountPresets.AccountPresets;
         const cloudWatchLogs = yield* CloudWatchLogsService.CloudWatchLogsService;
@@ -4406,6 +4408,7 @@ const layerWsRpc = (
           [WS_METHODS.databaseSaveConnections]: (input) => database.saveConnections(input),
           [WS_METHODS.databaseQuery]: (input) => database.query(input),
           [WS_METHODS.databaseSchema]: (input) => database.schema(input.url),
+          [WS_METHODS.kovGetDiskUsage]: (_input) => kovDiskUsage.read,
           [WS_METHODS.workspaceToolsDiscover]: (input) => workspaceTools.discover(input.projectId),
           [WS_METHODS.workspaceToolsLabels]: (input) => workspaceTools.labels(input.projectId),
           [WS_METHODS.workspaceToolsSuggestSql]: (input) =>
@@ -5292,6 +5295,7 @@ export const layer = Layer.unwrap(
                 Layer.mergeAll(
                   HttpClientService.layer,
                   DatabaseService.layer,
+                  KovDiskUsage.layer,
                   WorkspaceToolsService.layer,
                   CloudWatchLogsService.layer,
                   AccountPresets.layer,

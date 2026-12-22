@@ -1147,6 +1147,10 @@ export interface DesktopBridge {
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   /** Dock icon while the app runs (macOS): a PNG data URL. Missing from older desktop hosts. */
   setAppIcon?: (icon: { image: string }) => Promise<void>;
+  /** Bytes in the app windows' HTTP cache. Missing from older desktop hosts. */
+  getAppCacheSize?: () => Promise<number>;
+  /** Clears the app windows' HTTP and compiled-script caches. Missing from older desktop hosts. */
+  clearAppCache?: () => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
   onSystemResume: (listener: () => void) => () => void;
   onTrackpadScrollBegin: (listener: () => void) => () => void;

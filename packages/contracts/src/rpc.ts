@@ -450,6 +450,7 @@ import {
   DatabaseSchemaResult,
   DatabaseStorageError,
 } from "./database.ts";
+import { KovDiskUsage } from "./kovDiskUsage.ts";
 import {
   WorkspaceDatabaseRef,
   WorkspaceDiscoverInput,
@@ -749,6 +750,7 @@ export const WS_METHODS = {
   databaseSchema: "database.schema",
   workspaceToolsDiscover: "workspaceTools.discover",
   workspaceToolsLabels: "workspaceTools.labels",
+  kovGetDiskUsage: "kov.getDiskUsage",
   workspaceToolsSuggestSql: "workspaceTools.suggestSql",
   workspaceToolsQuery: "workspaceTools.query",
   workspaceToolsSchema: "workspaceTools.schema",
@@ -1440,6 +1442,12 @@ const WsWorkspaceToolsDiscoverRpc = Rpc.make(WS_METHODS.workspaceToolsDiscover, 
   payload: WorkspaceDiscoverInput,
   success: WorkspaceDiscovery,
   error: Schema.Union([WorkspaceToolsError, EnvironmentAuthorizationError]),
+});
+
+const WsKovGetDiskUsageRpc = Rpc.make(WS_METHODS.kovGetDiskUsage, {
+  payload: Schema.Struct({}),
+  success: KovDiskUsage,
+  error: EnvironmentAuthorizationError,
 });
 
 const WsWorkspaceToolsLabelsRpc = Rpc.make(WS_METHODS.workspaceToolsLabels, {
@@ -3045,6 +3053,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsDatabaseSaveConnectionsRpc,
   WsDatabaseQueryRpc,
   WsDatabaseSchemaRpc,
+  WsKovGetDiskUsageRpc,
   WsWorkspaceToolsDiscoverRpc,
   WsWorkspaceToolsLabelsRpc,
   WsWorkspaceToolsSuggestSqlRpc,
