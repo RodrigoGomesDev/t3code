@@ -1,8 +1,8 @@
 # Security policy
 
-Report security vulnerabilities affecting T3 Code or T3 Tools-operated infrastructure to
-[security@t3.codes](mailto:security@t3.codes). Please do not disclose them publicly until we have had
-a reasonable opportunity to investigate and remediate them.
+Report security vulnerabilities affecting Kov privately through GitHub security advisories on
+[RodrigoGomesDev/kov](https://github.com/RodrigoGomesDev/kov/security/advisories/new). Please do not
+disclose them publicly before there has been a reasonable chance to fix them.
 
-See the [full security policy](https://t3.codes/security-policy) for reporting details, scope,
-and safe harbor terms for good-faith research.
+Kov is an independent project derived from the T3 Code source code. It is not affiliated with
+T3 Tools, Inc.: do not send Kov reports to T3 Tools.
