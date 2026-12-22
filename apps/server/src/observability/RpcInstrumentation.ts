@@ -118,6 +118,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.databaseSaveConnections]: "server",
   [WS_METHODS.databaseQuery]: "server",
   [WS_METHODS.databaseSchema]: "server",
+  [WS_METHODS.kovGetDiskUsage]: "server",
   [WS_METHODS.workspaceToolsDiscover]: "server",
   [WS_METHODS.workspaceToolsLabels]: "server",
   [WS_METHODS.workspaceToolsSuggestSql]: "server",

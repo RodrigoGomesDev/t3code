@@ -130,6 +130,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   getClientPlatform: () => clientPlatform,
   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
   setAppIcon: (icon) => ipcRenderer.invoke(IpcChannels.SET_APP_ICON_CHANNEL, icon),
+  getAppCacheSize: () => ipcRenderer.invoke(IpcChannels.GET_APP_CACHE_SIZE_CHANNEL),
+  clearAppCache: () => ipcRenderer.invoke(IpcChannels.CLEAR_APP_CACHE_CHANNEL),
   setNotificationBadge: (badge) =>
     ipcRenderer.invoke(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, badge),
   onNotificationBadgeClear: (listener) => {

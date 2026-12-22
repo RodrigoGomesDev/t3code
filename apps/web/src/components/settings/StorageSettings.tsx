@@ -37,6 +37,7 @@ import {
 } from "../ui/number-field";
 import { SettingResetButton, SettingsRow, SettingsSection } from "./settingsLayout";
 import { DatabaseStorageNotice } from "./DatabaseStorageNotice";
+import { KovDiskUsageSection } from "./KovDiskUsageSection";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { SettingsScopeNotice } from "./SettingsScopeNotice";
@@ -935,9 +936,11 @@ export function StorageCleanupSections() {
       )}
     />
   );
+  const diskUsage = <KovDiskUsageSection environments={connectedEnvironments} />;
   if (!supportsStorageCleanup(connectedEnvironments)) {
     return (
       <>
+        {diskUsage}
         <SettingsSection id="storage-artifacts" title={gt`Artifacts and logs`} variant="plain">
           <StorageCleanupScopeNotice />
         </SettingsSection>
@@ -949,6 +952,7 @@ export function StorageCleanupSections() {
   // Machines report their databases after the page renders, so the notice goes last to push nothing down.
   return (
     <>
+      {diskUsage}
       <SettingsSection id="storage-artifacts" title={gt`Artifacts and logs`}>
         <AnimatedHeight>
           <SettingsRow
