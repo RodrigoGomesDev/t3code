@@ -117,8 +117,8 @@ const ev = (
 });
 
 const mcpRules = [
-  rule("t3-code-*", "*", "deny"),
-  rule("t3-code-c26f2f1fb6fbbcc2_*", "*", "allow"),
+  rule("kov-*", "*", "deny"),
+  rule("kov-c26f2f1fb6fbbcc2_*", "*", "allow"),
   rule("t3u-*", "*", "deny"),
 ];
 const t3Rules = [rule("*", "*", "allow"), ...mcpRules];
@@ -2693,7 +2693,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
-        const server = "t3-code-c26f2f1fb6fbbcc2";
+        const server = "kov-c26f2f1fb6fbbcc2";
         const pages = [
           { html: "<p>orbits</p>", title: "Orbits", height: 480 },
           { html: "<p>scale</p>", title: "Scale", height: 1490 },
@@ -2910,7 +2910,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
         yield* setMcpSession(mcp);
-        const server = "t3-code-c26f2f1fb6fbbcc2";
+        const server = "kov-c26f2f1fb6fbbcc2";
         const addT3 = out("mcp.add", {
           server,
           "location[directory]": WORK,
@@ -2957,11 +2957,11 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         ];
         const names = yield* Effect.forEach(ids, t3McpServerName);
         for (const name of names) {
-          assert.match(name, /^t3-code-[0-9a-f]{16}$/);
+          assert.match(name, /^kov-[0-9a-f]{16}$/);
           for (const tool of T3_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
         }
         assert.equal(new Set(names).size, ids.length);
-        assert.equal(names[0], "t3-code-63abb5df2b188bdd");
+        assert.equal(names[0], "kov-63abb5df2b188bdd");
         assert.equal(yield* t3McpServerName(threadId), server);
       }),
   );
@@ -3842,8 +3842,8 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             sessionID: FORK,
             permissions: [
               rule("*", "*", "allow"),
-              rule("t3-code-*", "*", "deny"),
-              rule("t3-code-7c81f4ba96860743_*", "*", "allow"),
+              rule("kov-*", "*", "deny"),
+              rule("kov-7c81f4ba96860743_*", "*", "allow"),
               rule("t3u-*", "*", "deny"),
             ],
           }),

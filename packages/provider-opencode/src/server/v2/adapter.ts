@@ -375,7 +375,7 @@ export const t3McpServerName = Effect.fn("t3McpServerName")(function* (threadId:
   const digest = yield* crypto
     .digest(Digest.sha256, new TextEncoder().encode(threadId))
     .pipe(Effect.orDie);
-  return `t3-code-${Hex.encode(digest).slice(0, 16)}`;
+  return `kov-${Hex.encode(digest).slice(0, 16)}`;
 });
 
 /**
@@ -405,7 +405,7 @@ const mcpRules = (
   ...(mcpServerName === null
     ? []
     : [
-        { action: "t3-code-*", resource: "*", effect: "deny" as const },
+        { action: "kov-*", resource: "*", effect: "deny" as const },
         { action: `${mcpServerName}_*`, resource: "*", effect: "allow" as const },
       ]),
   // Registrations are shared per directory, so another thread's user servers
@@ -637,6 +637,7 @@ const usageLimitResetAt = (body: string | undefined) =>
   );
 
 const INTERRUPT_TIMEOUT = 10_000;
+// Sessions keep their instructions entry under this key; a new one would repeat them on resume.
 const INSTRUCTIONS_KEY = "t3-code";
 const RECONNECT_ATTEMPTS = 5;
 const RECONNECT_DELAY = "2 seconds";

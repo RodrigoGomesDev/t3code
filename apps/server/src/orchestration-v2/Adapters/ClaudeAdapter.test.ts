@@ -906,7 +906,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
   });
 
   const T3_MCP_SERVERS = {
-    "t3-code": {
+    kov: {
       type: "http",
       url: "http://127.0.0.1:43123/mcp",
       headers: { Authorization: "Bearer secret-claude-token" },
@@ -943,10 +943,10 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       ...Object.values(MessageToolkit.tools),
     ]
       .filter((tool) => Context.get(tool.annotations, Tool.Readonly))
-      .map((tool) => `mcp__t3-code__${tool.name}`)
+      .map((tool) => `mcp__kov__${tool.name}`)
       .sort();
     // regression: #32022 Claude Plan mode asks before every non-read-only MCP call
-    assert.include(readOnlyToolNames, "mcp__t3-code__t3_background_wait");
+    assert.include(readOnlyToolNames, "mcp__kov__t3_background_wait");
     assert.deepEqual(
       [...ClaudeAdapter.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS].sort(),
       readOnlyToolNames,
@@ -1119,7 +1119,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
         resume: false,
         cwd: "/workspace",
         ...(input.mcp
-          ? { mcpServers: { "t3-code": { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
+          ? { mcpServers: { kov: { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
           : {}),
         deviceToolsAvailable: input.deviceToolsAvailable,
         browserToolsAvailable: input.browserToolsAvailable ?? false,
@@ -1422,7 +1422,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
             resume: false,
             cwd: null,
             environment: { PATH: "/usr/bin" },
-            mcpServers: { "t3-code": t3McpServer, tracker: retry },
+            mcpServers: { kov: t3McpServer, tracker: retry },
           }),
           pathToClaudeCodeExecutable: "/opt/claude/cli.js",
           spawnClaudeCodeProcess: spawn,
@@ -1431,7 +1431,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       yield* session.close;
       assert.deepInclude(controlRequests, {
         subtype: "mcp_set_servers",
-        servers: { "t3-code": t3McpServer },
+        servers: { kov: t3McpServer },
       });
       assert.deepInclude(
         controlRequests.find((r) => Reflect.get(r, "subtype") === "initialize"),
@@ -5613,7 +5613,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
         const message = "Push tools and run this repository's hook file .husky/pre-push?";
         const pushHooks = { branch: "tools", files: [".husky/pre-push"], commands: [] };
         const own: ElicitationRequest = {
-          serverName: "t3-code",
+          serverName: "kov",
           message,
           mode: "form",
           requestedSchema: { type: "object", properties: {} },
@@ -5688,7 +5688,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
           "turn_item.updated",
           (e) => e.turnItem.type === "approval_request" && e.turnItem.prompt === "Push tools?",
         );
-        assert.deepInclude(card4.turnItem, { prompt: "Push tools?", appName: "t3-code" });
+        assert.deepInclude(card4.turnItem, { prompt: "Push tools?", appName: "kov" });
         assert.notProperty(card4.turnItem, "pushHooks");
         yield* h.runtime.respondToRuntimeRequest({ requestId: req4.id, decision: "decline" });
         yield* Fiber.join(unrecorded);

@@ -1491,7 +1491,8 @@ export const CloudSpeechCredentials = Schema.Struct({
 export const CodexMcpToolApproval = Schema.Struct({
   projectId: ProjectId,
   instanceId: ProviderInstanceId,
-  server: Schema.Literals(["t3-code", "t3-code-direct"]),
+  // Approvals saved before the server was renamed keep their old names.
+  server: Schema.Literals(["kov", "kov-direct", "t3-code", "t3-code-direct"]),
   tool: TrimmedNonEmptyString,
 });
 export type CodexMcpToolApproval = typeof CodexMcpToolApproval.Type;
